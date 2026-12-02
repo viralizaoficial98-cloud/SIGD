@@ -32,7 +32,7 @@ export function DocumentPaper({ reference, title, typeId, unitName, date, recipi
         {draft && <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center"><span className="-rotate-[28deg] select-none text-[90px] font-black uppercase tracking-widest text-[#168B55]/[0.06]">Rascunho</span></div>}
         <div aria-hidden className="pointer-events-none absolute inset-0 grid place-items-center"><span className="translate-y-48 -rotate-[28deg] select-none text-[40px] font-black uppercase tracking-[0.3em] text-slate-900/[0.035]">Demonstração</span></div>
         <header className="flex items-start justify-between gap-6 border-b-2 border-[#168B55] pb-4">
-          <BrandLogo height={46} />
+          <BrandLogo height={46} light />
           <div className="text-right text-[11px] leading-relaxed text-slate-500">
             <p className="font-semibold text-[#17251e]">{BRAND.company}</p>
             <p>{BRAND.sector}</p>

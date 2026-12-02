@@ -43,24 +43,16 @@ export function TrendAreaChart({ data, xKey, series, formatter }: { data: Record
   );
 }
 
-export function GroupedBarChart({ data, xKey, series, layout = "horizontal", formatter, stacked }: { data: Record<string, unknown>[]; xKey: string; series: SeriesDef[]; layout?: "horizontal" | "vertical"; formatter?: (v: number) => string; stacked?: boolean }) {
+export function GroupedBarChart({ data, xKey, series, layout, formatter, stacked }: { data: Record<string, unknown>[]; xKey: string; series: SeriesDef[]; layout?: "horizontal" | "vertical"; formatter?: (v: number) => string; stacked?: boolean }) {
   const c = useChartColors();
-  const vertical = layout === "vertical";
+  // Muitas categorias: barras horizontais (rótulos no eixo Y) para evitar sobreposição.
+  const vertical = (layout ?? (data.length > 7 ? "vertical" : "horizontal")) === "vertical";
   return (
     <ResponsiveContainer width="100%" height="100%">
       <BarChart data={data} layout={vertical ? "vertical" : "horizontal"} margin={{ top: 8, right: 12, left: vertical ? 8 : -18, bottom: 0 }} barGap={2} barCategoryGap={vertical ? "22%" : "28%"}>
         <CartesianGrid vertical={vertical} horizontal={!vertical} stroke={c.grid} />
-        {vertical ? (
-          <>
-            <XAxis type="number" {...axisProps(c.axis)} allowDecimals={false} />
-            <YAxis type="category" dataKey={xKey} {...axisProps(c.axis)} width={118} />
-          </>
-        ) : (
-          <>
-            <XAxis dataKey={xKey} {...axisProps(c.axis)} interval={0} />
-            <YAxis {...axisProps(c.axis)} allowDecimals={false} />
-          </>
-        )}
+        {vertical ? <XAxis type="number" {...axisProps(c.axis)} allowDecimals={false} /> : <XAxis dataKey={xKey} {...axisProps(c.axis)} interval={0} tickFormatter={(v: string) => (String(v).length > 14 ? String(v).slice(0, 13) + "…" : String(v))} />}
+        {vertical ? <YAxis type="category" dataKey={xKey} {...axisProps(c.axis)} interval={0} width={128} tickFormatter={(v: string) => (String(v).length > 20 ? String(v).slice(0, 19) + "…" : String(v))} /> : <YAxis {...axisProps(c.axis)} allowDecimals={false} />}
         <Tooltip content={<ChartTooltip formatter={formatter} />} cursor={{ fill: c.grid, opacity: 0.6 }} />
         {series.map((s, i) => (
           <Bar key={s.key} dataKey={s.key} name={s.name} stackId={stacked ? "a" : undefined} fill={c.series[s.colorIndex ?? i]} stroke={stacked ? c.card : undefined} strokeWidth={stacked ? 1 : 0} radius={stacked ? (i === series.length - 1 ? (vertical ? [0, 4, 4, 0] : [4, 4, 0, 0]) : 0) : vertical ? [0, 4, 4, 0] : [4, 4, 0, 0]} maxBarSize={vertical ? 16 : 22} animationDuration={800} />

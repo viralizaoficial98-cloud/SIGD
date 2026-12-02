@@ -63,7 +63,7 @@ export function ProcessList() {
     })
     .filter((p) => !f.estado || p.status === f.estado)
     .filter((p) => !f.tipo || p.workflowId === f.tipo)
-    .filter((p) => !f.departamento || dep(p) === f.departamento)
+    .filter((p) => !f.departamento || dep(p) === f.departamento || p.originUnitId === f.departamento)
     .filter((p) => !f.prioridade || p.priority === f.prioridade)
     .filter((p) => !f.q || normalize(`${p.reference} ${p.subject} ${p.type}`).includes(normalize(f.q)))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [all, f, now, ctx, dep]);

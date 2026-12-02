@@ -83,7 +83,7 @@ function SidebarItem({ item, collapsed, active, badge, open, onToggle, onNavigat
     >
       {active && <motion.span layoutId="sidebar-active" className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-brand-300" transition={{ type: "spring", stiffness: 500, damping: 40 }} />}
       <Icon className={cn("size-[18px] shrink-0", active ? "text-brand-300" : "text-sidebar-muted group-hover:text-brand-200")} aria-hidden />
-      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+      {!collapsed && <span className={cn("flex-1 truncate", hasChildren && "mr-6")}>{item.label}</span>}
       {badge > 0 && (
         <span className={cn("grid min-w-5 place-items-center rounded-full bg-brand-400 px-1.5 text-[10.5px] font-semibold leading-5 text-brand-900", collapsed && "absolute -right-0.5 -top-0.5 min-w-4 px-1 text-[9px] leading-4")} aria-label={`${badge} pendentes`}>
           {badge > 99 ? "99+" : badge}

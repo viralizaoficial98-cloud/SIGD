@@ -158,3 +158,10 @@ export const ANNOUNCEMENT_TYPE: Record<AnnouncementType, string> = {
   politica: "Política interna",
   noticia: "Notícia institucional",
 };
+
+export const EMPLOYEE_STATUS: Record<import("@/types").EmployeeStatus, { label: string; tone: Tone }> = {
+  activo: { label: "Activo", tone: "success" },
+  ferias: { label: "Férias", tone: "info" },
+  licenca: { label: "Licença", tone: "warning" },
+  inactivo: { label: "Inactivo", tone: "muted" },
+};

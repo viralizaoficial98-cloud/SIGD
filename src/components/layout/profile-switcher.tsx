@@ -27,7 +27,7 @@ export function ProfileSwitcher({ compact }: { compact?: boolean }) {
           <FlaskConical className="size-4 shrink-0 text-primary" />
           {!compact && (
             <span className="hidden max-w-[150px] leading-tight xl:block">
-              <span className="block text-[10px] font-semibold uppercase tracking-wider text-primary">Modo de demonstração</span>
+              <span className="block whitespace-nowrap text-[10px] font-semibold uppercase tracking-wider text-primary">Demonstração</span>
               <span className="block truncate font-medium text-foreground">{ROLES[current.user.roleId].shortName}</span>
             </span>
           )}

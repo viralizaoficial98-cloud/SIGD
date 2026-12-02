@@ -5,7 +5,7 @@
    comunique com o backend (ver docs/INTEGRACAO-FUTURA-BACKEND.md).
    ========================================================================== */
 import type {
-  Announcement, ApprovalStatus, Attachment, Confidentiality, Contract, ContractType, Correspondence, CorrespondenceDirection, Dispatch, Document,
+  Announcement, ApprovalStatus, Attachment, Confidentiality, Contract, Correspondence, CorrespondenceDirection, Dispatch, Document,
   DocumentTypeId, Employee, Meeting, NotificationType, Opinion, OrganizationalUnit, Priority, Process, Protocol, RoleId, Signature, Task, TaskStatus,
   Workflow, AppSettings, ArchiveFolder,
 } from "@/types";

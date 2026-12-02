@@ -127,7 +127,7 @@ export function Topbar() {
         aria-label="Pesquisa global"
       >
         <Search className="size-4" />
-        <span className="flex-1 text-left">Pesquisar documentos, processos…</span>
+        <span className="flex-1 truncate whitespace-nowrap text-left">Pesquisar documentos, processos…</span>
         <span className="flex gap-0.5"><Kbd>{mac ? "⌘" : "Ctrl"}</Kbd><Kbd>K</Kbd></span>
       </button>
       <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCommandOpen(true)} aria-label="Pesquisar"><Search /></Button>

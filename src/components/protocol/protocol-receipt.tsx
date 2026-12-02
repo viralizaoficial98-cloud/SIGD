@@ -19,7 +19,7 @@ export function ProtocolReceipt({ protocol }: { protocol: Protocol }) {
   return (
     <div data-print-root className="mx-auto max-w-[560px] rounded-xl border border-border bg-white p-6 text-[#17251e] shadow-card">
       <div className="flex items-start justify-between gap-4 border-b-2 border-[#168B55] pb-3">
-        <BrandLogo height={38} />
+        <BrandLogo height={38} light />
         <div className="text-right text-[11px] text-slate-500"><p className="font-semibold text-[#17251e]">{BRAND.company}</p><p>Secretariado · Protocolo Electrónico</p></div>
       </div>
       <div className="mt-4 flex items-start justify-between gap-4">
