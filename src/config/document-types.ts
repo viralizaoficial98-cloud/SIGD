@@ -1,0 +1,40 @@
+import type { DocumentType, DocumentTypeId } from "@/types";
+
+export const DOCUMENT_TYPES: Record<DocumentTypeId, DocumentType> = {
+  oficio: { id: "oficio", name: "Ofício", code: "OF", defaultDeadlineDays: 10, active: true },
+  memorando: { id: "memorando", name: "Memorando", code: "MEM", defaultDeadlineDays: 5, active: true },
+  circular: { id: "circular", name: "Circular", code: "CIRC", defaultDeadlineDays: 0, active: true },
+  despacho: { id: "despacho", name: "Despacho", code: "DESP", defaultDeadlineDays: 3, active: true },
+  acta: { id: "acta", name: "Acta", code: "ACTA", defaultDeadlineDays: 7, active: true },
+  relatorio: { id: "relatorio", name: "Relatório", code: "REL", defaultDeadlineDays: 10, active: true },
+  contrato: { id: "contrato", name: "Contrato", code: "CTR", defaultDeadlineDays: 15, active: true },
+  requisicao: { id: "requisicao", name: "Requisição", code: "REQ", defaultDeadlineDays: 7, active: true },
+  declaracao: { id: "declaracao", name: "Declaração", code: "DECL", defaultDeadlineDays: 3, active: true },
+  ordem_servico: { id: "ordem_servico", name: "Ordem de serviço", code: "OS", defaultDeadlineDays: 2, active: true },
+  convocatoria: { id: "convocatoria", name: "Convocatória", code: "CONV", defaultDeadlineDays: 5, active: true },
+  parecer: { id: "parecer", name: "Parecer", code: "PAR", defaultDeadlineDays: 7, active: true },
+  factura: { id: "factura", name: "Factura", code: "FT", defaultDeadlineDays: 30, active: true },
+  comprovativo: { id: "comprovativo", name: "Comprovativo", code: "COMP", defaultDeadlineDays: 0, active: true },
+  auto_entrega: { id: "auto_entrega", name: "Auto de entrega", code: "AUTO", defaultDeadlineDays: 3, active: true },
+  procedimento: { id: "procedimento", name: "Procedimento interno", code: "PROC", defaultDeadlineDays: 15, active: true },
+  relatorio_operacional: { id: "relatorio_operacional", name: "Relatório operacional", code: "RO", defaultDeadlineDays: 5, active: true },
+  administrativo: { id: "administrativo", name: "Documento administrativo", code: "ADM", defaultDeadlineDays: 7, active: true },
+  proposta: { id: "proposta", name: "Proposta comercial", code: "PROP", defaultDeadlineDays: 10, active: true },
+  mapa: { id: "mapa", name: "Mapa", code: "MAP", defaultDeadlineDays: 5, active: true },
+};
+
+export const DOCUMENT_CATEGORIES = [
+  "Administrativo",
+  "Financeiro",
+  "Recursos Humanos",
+  "Processamento Salarial",
+  "Operacional",
+  "Jurídico",
+  "Comercial",
+  "Património",
+  "Formação",
+  "Segurança no Trabalho",
+  "Auditoria",
+  "Tecnologias de Informação",
+  "Institucional",
+] as const;
