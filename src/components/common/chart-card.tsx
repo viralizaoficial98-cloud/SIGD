@@ -8,7 +8,7 @@ export function ChartCard({ title, description, action, children, className, hei
   return (
     <Card className={cn("flex flex-col", className)}>
       <CardHeader title={title} description={description} action={action} icon={icon} />
-      <div className="min-w-0 flex-1 px-3 pb-4" style={{ height }}>{children}</div>
+      <div className="min-w-0 flex-1 px-3 pb-4" style={{ height, minHeight: height }}>{children}</div>
     </Card>
   );
 }

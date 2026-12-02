@@ -286,7 +286,7 @@ export class MockCorrespondenceService implements CorrespondenceService {
         responsibleId: employee.id,
         attachments: [],
         receiptConfirmed: true,
-        history: [historyEntry(employee.id, "criacao", "Resposta elaborada", text.slice(0, 120))],
+        history: [historyEntry(employee.id, "criacao", "Resposta elaborada", `Resposta a ${c.reference}: ${text.slice(0, 100)}`)],
       };
       d.correspondences.unshift(reply);
       c.status = "respondida";
