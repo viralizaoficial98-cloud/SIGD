@@ -1,8 +1,8 @@
 # Guia de demonstração
 
-Preparação: abrir a aplicação, escolher **PCA** no ecrã de entrada. Antes de cada apresentação, usar **Menu do utilizador → Reiniciar demonstração** para repor os dados iniciais. O selector **Demonstração** (barra superior) troca de perfil sem sair da página.
+Preparação: abrir a aplicação, escolher **PCA** no ecrã de entrada. Antes de cada apresentação, usar **Configurações → Área técnica → Repor dados iniciais**. O botão **Alternar utilizador** (barra superior) troca de perfil sem sair da página.
 
-A **Demonstração guiada** (barra lateral, "Demonstração guiada") percorre: painel executivo, organograma, criação de documentos, protocolo, tramitação, aprovações, produtividade, arquivo digital e ALFA Assistente.
+Cenário recomendado para as assinaturas: como **Administradora AF**, abrir *Aprovações e Despachos*, usar **Aprovar e Assinar** num documento, posicionar a assinatura e confirmar; depois, como **PCA**, assinar a etapa «Autorizado por» (cartão «Aguardam a sua assinatura»). Ver [ASSINATURAS.md](ASSINATURAS.md).
 
 > Todos os dados são fictícios. Os circuitos apresentados são exemplos provisórios.
 

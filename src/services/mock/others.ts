@@ -144,7 +144,7 @@ export class MockContractService implements ContractService {
     mutate((d) => {
       const c = requireContract(id, d);
       c.status = new Date(c.endDate) < new Date() ? "expirado" : "activo";
-      c.history.push(historyEntry(employee.id, "assinatura", "Assinatura (simulada)", `Código ${validationCode()} — sem validade jurídica`));
+      c.history.push(historyEntry(employee.id, "assinatura", "Assinatura", `Código ${validationCode()} — sem validade jurídica`));
       pushAudit(d, "assinatura", "contrato", id, c.number);
     });
   }

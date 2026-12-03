@@ -73,7 +73,7 @@ export default function FuncionarioPage() {
             <p className="flex items-center gap-2"><Phone className="size-4 text-muted-foreground" />{e.phone}</p>
             <p className="flex items-center gap-2"><CalendarDays className="size-4 text-muted-foreground" /> Admissão <span className="ml-auto">{formatDate(e.admissionDate)}</span></p>
             <p className="flex items-start gap-2"><Building2 className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><Link href={`/departamentos/${e.unitId}`} className="hover:text-primary">{unitPath(units, e.unitId)}</Link></p>
-            <p className="rounded-md bg-muted px-2.5 py-1.5 text-[11.5px] text-muted-foreground">Dados fictícios para demonstração.</p>
+            
           </Card>
           <Card className="p-4">
             <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">Hierarquia</p>

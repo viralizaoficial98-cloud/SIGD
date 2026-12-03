@@ -32,7 +32,14 @@ import { services } from "@/services";
 import { useData } from "@/stores/data-store";
 import type { Document } from "@/types";
 
-const FILTER_KEYS = ["estado", "tipo", "departamento", "prioridade", "confidencialidade", "filtro", "q"] as const;
+const FILTER_KEYS = ["estado", "tipo", "departamento", "prioridade", "confidencialidade", "filtro", "q", "aba"] as const;
+
+const MY_TABS = [
+  { key: "", label: "Criados por mim" },
+  { key: "enviados", label: "Enviados" },
+  { key: "recebidos", label: "Recebidos" },
+  { key: "favoritos", label: "Favoritos" },
+] as const;
 type View = "tabela" | "grelha" | "pastas";
 
 export function DocumentActionsMenu({ doc, align = "end" }: { doc: Document; align?: "end" | "start" }) {
@@ -50,7 +57,7 @@ export function DocumentActionsMenu({ doc, align = "end" }: { doc: Document; ali
         <DropdownMenuItem onSelect={() => router.push(`/documentos/${doc.id}`)}><Eye /> Abrir documento</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => { const on = services.documents.toggleFavorite(doc.id); toast.success(on ? "Adicionado aos favoritos" : "Removido dos favoritos"); }}><Star className={cn(fav && "fill-current text-[#d4a017]")} /> {fav ? "Remover dos favoritos" : "Adicionar aos favoritos"}</DropdownMenuItem>
         {can(ctx, "criar") && <DropdownMenuItem onSelect={() => { const c = services.documents.duplicate(doc.id); toast.success("Documento duplicado como rascunho", { description: c.reference }); router.push(`/documentos/${c.id}`); }}><Copy /> Duplicar</DropdownMenuItem>}
-        <DropdownMenuItem onSelect={() => { downloadDemoDocument({ reference: doc.reference, title: doc.title, unit: unit.get(doc.unitId)?.name ?? "", date: formatDate(doc.createdAt), contentHtml: doc.content }); services.documents.registerAccess(doc.id, "download"); toast.success("Download simulado iniciado"); }}><Download /> Descarregar cópia</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => { downloadDemoDocument({ reference: doc.reference, title: doc.title, unit: unit.get(doc.unitId)?.name ?? "", date: formatDate(doc.createdAt), contentHtml: doc.content }); services.documents.registerAccess(doc.id, "download"); toast.success("Descarga iniciada"); }}><Download /> Descarregar cópia</DropdownMenuItem>
         {can(ctx, "arquivar") && !["arquivado", "rascunho"].includes(doc.status) && (
           <>
             <DropdownMenuSeparator />
@@ -62,7 +69,7 @@ export function DocumentActionsMenu({ doc, align = "end" }: { doc: Document; ali
   );
 }
 
-export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos" }) {
+export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos" | "meus" }) {
   const router = useRouter();
   const ctx = useAccess();
   const all = useVisibleDocuments();
@@ -75,12 +82,21 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
   const me = ctx?.employee.id ?? "";
   const now = React.useMemo(() => new Date(), []);
 
+  const inbox = useData((s) => s.inbox);
+  const receivedIds = React.useMemo(() => new Set(inbox.filter((i) => i.recipientId === me && i.senderId !== me && i.entityType === "documento").map((i) => i.entityId)), [inbox, me]);
   const deptOf = React.useCallback((d: Document) => getDepartmentOf(units, d.unitId)?.id ?? d.unitId, [units]);
 
   const filtered = React.useMemo(() => {
     const q = normalize(f.q);
     return all
       .filter((d) => mode !== "favoritos" || d.favoriteOf.includes(me))
+      .filter((d) => {
+        if (mode !== "meus") return true;
+        if (f.aba === "favoritos") return d.favoriteOf.includes(me);
+        if (f.aba === "enviados") return d.status !== "rascunho" && (d.authorId === me || d.history.some((h) => h.actorId === me && h.kind === "encaminhamento"));
+        if (f.aba === "recebidos") return d.authorId !== me && (d.responsibleId === me || receivedIds.has(d.id));
+        return d.authorId === me;
+      })
       .filter((d) => !f.estado || d.status === f.estado)
       .filter((d) => !f.tipo || d.typeId === f.tipo)
       .filter((d) => !f.departamento || deptOf(d) === f.departamento || d.unitId === f.departamento)
@@ -96,7 +112,7 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
       })
       .filter((d) => !q || normalize(`${d.reference} ${d.title} ${d.subject} ${d.keywords.join(" ")} ${employee.get(d.responsibleId)?.name ?? ""}`).includes(q))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  }, [all, f, mode, me, deptOf, employee, now]);
+  }, [all, f, mode, me, deptOf, employee, now, receivedIds]);
 
   const deptOptions = React.useMemo(() => {
     const ids = Array.from(new Set(all.map(deptOf)));
@@ -124,7 +140,6 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
     { id: "resp", header: "Responsável", accessorFn: (d) => employee.get(d.responsibleId)?.name, cell: ({ row: { original: d } }) => <span className="flex items-center gap-2 whitespace-nowrap"><EmployeeAvatar employee={employee.get(d.responsibleId)} size="xs" />{employee.get(d.responsibleId)?.name.split(" ").slice(0, 2).join(" ")}</span> },
     { id: "estado", header: "Estado", accessorFn: (d) => d.status, cell: ({ row: { original: d } }) => <StatusBadge status={d.status} /> },
     { id: "prioridade", header: "Prioridade", accessorFn: (d) => PRIORITY[d.priority].weight, cell: ({ row: { original: d } }) => <PriorityBadge priority={d.priority} /> },
-    { id: "conf", header: "Confid.", accessorFn: (d) => d.confidentiality, cell: ({ row: { original: d } }) => <ConfidentialityBadge level={d.confidentiality} compact /> },
     { id: "prazo", header: "Prazo", accessorFn: (d) => d.deadline ?? "9999", cell: ({ row: { original: d } }) => <DeadlineBadge deadline={d.deadline} done={!isDocOpen(d)} /> },
     { id: "data", header: "Actualizado", accessorFn: (d) => d.updatedAt, cell: (c) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(c.getValue() as string)}</span> },
     { id: "accoes", header: "", enableSorting: false, cell: ({ row: { original: d } }) => <DocumentActionsMenu doc={d} /> },
@@ -149,9 +164,9 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
   return (
     <div className="space-y-4">
       <PageHeader
-        eyebrow="Gestão documental"
-        title={mode === "favoritos" ? "Favoritos" : "Documentos"}
-        description={mode === "favoritos" ? "Documentos que marcou para acesso rápido." : `${all.length} documentos acessíveis com o seu perfil · listagem filtrada pelas permissões simuladas.`}
+        eyebrow={mode === "meus" ? "Área de trabalho" : "Gestão documental"}
+        title={mode === "favoritos" ? "Favoritos" : mode === "meus" ? "Meus Documentos" : "Documentos"}
+        description={mode === "favoritos" ? "Documentos que marcou para acesso rápido." : mode === "meus" ? "Documentos que criou, enviou, recebeu ou marcou como favoritos." : `${all.length} documentos a que tem acesso.`}
         actions={
           <>
             {can(ctx, "exportar") && <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar CSV</Button>}
@@ -160,6 +175,13 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
         }
       />
 
+      {mode === "meus" && (
+        <div className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto px-1" role="tablist" aria-label="Meus documentos">
+          {MY_TABS.map((t) => (
+            <button key={t.key} role="tab" aria-selected={f.aba === t.key} onClick={() => set("aba", t.key)} className={cn("whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition", f.aba === t.key ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-muted-foreground hover:text-foreground")}>{t.label}</button>
+          ))}
+        </div>
+      )}
       {mode === "todos" && (
         <div className="scrollbar-none -mx-1 flex gap-1 overflow-x-auto px-1">
           {quick.map((q) => (
@@ -175,7 +197,6 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
           <FilterSelect label="Tipo" value={f.tipo} onChange={(v) => set("tipo", v)} options={Object.values(DOCUMENT_TYPES).map((t) => ({ value: t.id, label: t.name }))} />
           <FilterSelect label="Departamento" value={f.departamento} onChange={(v) => set("departamento", v)} options={deptOptions} />
           <FilterSelect label="Prioridade" value={f.prioridade} onChange={(v) => set("prioridade", v)} options={Object.entries(PRIORITY).map(([value, s]) => ({ value, label: s.label }))} />
-          <FilterSelect label="Confidencialidade" value={f.confidencialidade} onChange={(v) => set("confidencialidade", v)} options={Object.entries(CONFIDENTIALITY).map(([value, s]) => ({ value, label: s.label }))} />
           <ClearFilters show={active} onClick={clear} />
           <div className="ml-auto flex items-center gap-2">
             <span className="hidden text-xs text-muted-foreground sm:inline">{filtered.length} resultados</span>

@@ -6,7 +6,7 @@
    ========================================================================== */
 import type {
   Announcement, ApprovalStatus, Attachment, Confidentiality, Contract, Correspondence, CorrespondenceDirection, Dispatch, Document,
-  DocumentTypeId, Employee, Meeting, NotificationType, Opinion, OrganizationalUnit, Priority, Process, Protocol, RoleId, Signature, Task, TaskStatus,
+  DocumentTypeId, Employee, Meeting, NotificationType, Opinion, OrganizationalUnit, Priority, Process, Protocol, RoleId, Signature, SignaturePlacement, Task, TaskStatus, UserSignature,
   Workflow, AppSettings, ArchiveFolder,
 } from "@/types";
 
@@ -172,4 +172,28 @@ export interface AdministrationService {
   updateSettings(patch: Partial<AppSettings>): void;
   createFolder(name: string, parentPath: string): ArchiveFolder;
   logReport(name: string, format: "pdf" | "csv" | "impressao"): void;
+}
+
+export interface ApproveAndSignInput {
+  /** Aprovação pendente a decidir em conjunto (opcional). */
+  approvalId?: string | null;
+  /** Observações ou despacho (opcional). */
+  comment?: string;
+  /** Posição escolhida; null = área de assinaturas do modelo. */
+  placement?: SignaturePlacement | null;
+  /** Dono da assinatura que se pretende usar — tem de ser o próprio utilizador. */
+  signatureOwnerId: string;
+  /** Confirmação expressa do utilizador (obrigatória). */
+  confirmed: boolean;
+}
+
+export interface SignatureService {
+  /** Assinatura registada do utilizador actual (nunca a de outro utilizador). */
+  getMine(): UserSignature | null;
+  saveMine(dataUrl: string, source: UserSignature["source"]): UserSignature;
+  removeMine(): void;
+  /** Define o circuito de assinaturas de um documento. */
+  setFlow(documentId: string, steps: { label: string; signerId: string }[]): void;
+  /** Aprova (se houver aprovação pendente) e assina a etapa actual. */
+  approveAndSign(documentId: string, input: ApproveAndSignInput): Signature;
 }

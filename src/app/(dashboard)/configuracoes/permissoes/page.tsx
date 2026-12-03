@@ -13,7 +13,7 @@ export default function PermissoesPage() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="Administração" title="Matriz de permissões" description="Permissões funcionais por perfil, complementadas por regras de âmbito hierárquico e de confidencialidade." />
-      <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-soft/40 p-3.5 text-[13px]"><Info className="mt-0.5 size-4 shrink-0 text-info" /><p>Matriz de referência para validação com a ALFA 5. No protótipo, as permissões são verificadas apenas no navegador (src/lib/permissions) e não constituem segurança real. O âmbito (departamento, administração ou empresa) e o nível de confidencialidade também condicionam o acesso.</p></div>
+      <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-soft/40 p-3.5 text-[13px]"><Info className="mt-0.5 size-4 shrink-0 text-info" /><p>Matriz de referência das permissões por perfil. O âmbito (departamento, administração ou empresa) e o nível de confidencialidade também condicionam o acesso.</p></div>
       <Card className="overflow-x-auto scrollbar-thin">
         <table className="w-full min-w-[980px] border-collapse text-[13px]">
           <thead>

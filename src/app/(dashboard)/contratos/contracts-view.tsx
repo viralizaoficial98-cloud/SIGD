@@ -67,7 +67,7 @@ export function ContractsView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Gestão institucional" title="Contratos" description="Ciclo de vida contratual: registo, revisão, aprovação, assinatura simulada, renovação e alertas de vencimento."
+      <PageHeader eyebrow="Gestão institucional" title="Contratos" description="Ciclo de vida contratual: registo, revisão, aprovação, assinatura, renovação e alertas de vencimento."
         actions={<>
           {can(ctx, "exportar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((c) => ({ Número: c.number, Entidade: c.entity, Objecto: c.object, Tipo: CONTRACT_TYPE[c.type], Início: formatDate(c.startDate), Fim: formatDate(c.endDate), Valor: c.value, Estado: CONTRACT_STATUS[c.status].label })), "contratos"); toast.success("Contratos exportados"); }}><FileDown /> Exportar</Button>}
           {can(ctx, "criar") && <Button onClick={() => setNewOpen(true)}><Plus /> Registar contrato</Button>}
@@ -112,7 +112,7 @@ function NewContractDialog({ open, onOpenChange, onCreated }: { open: boolean; o
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
-        <DialogHeader title="Registar contrato" description="Utilize apenas entidades e valores fictícios nesta demonstração." icon={<FileSignature />} />
+        <DialogHeader title="Registar contrato" description="Preencha os dados do contrato." icon={<FileSignature />} />
         <form onSubmit={handleSubmit(onSubmit)} noValidate>
           <DialogBody className="grid gap-4 sm:grid-cols-2">
             <Field label="Entidade" htmlFor="ct-ent" error={errors.entity?.message} required><Input id="ct-ent" {...register("entity")} placeholder="Ex.: Empresa Fictícia, Lda." /></Field>

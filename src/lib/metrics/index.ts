@@ -7,7 +7,7 @@ import type { Contract, Correspondence, Document, Employee, OrganizationalUnit, 
 
 const DAY = 86_400_000;
 export const OPEN_DOC_STATUSES: Document["status"][] = ["registado", "em_analise", "a_aguardar_parecer", "a_aguardar_aprovacao", "devolvido", "a_aguardar_assinatura"];
-export const DONE_DOC_STATUSES: Document["status"][] = ["aprovado", "concluido", "arquivado", "rejeitado"];
+export const DONE_DOC_STATUSES: Document["status"][] = ["aprovado", "assinado", "concluido", "arquivado", "rejeitado"];
 export const DONE_PROC_STATUSES: Process["status"][] = ["concluido", "arquivado", "rejeitado"];
 
 export const isDocOpen = (d: Document) => OPEN_DOC_STATUSES.includes(d.status);

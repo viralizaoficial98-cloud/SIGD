@@ -3,10 +3,12 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Sparkles } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Plus } from "lucide-react";
+import { can } from "@/lib/permissions";
 import { BRAND } from "@/config/brand";
-import { NAVIGATION, type BadgeKey, type NavItem } from "@/config/navigation";
-import { BrandLogo, BrandSymbol } from "@/components/common/brand";
+import { type BadgeKey, type NavItem } from "@/config/navigation";
+import { visibleNavigation } from "@/lib/navigation";
+import { Alfa5Logo, Alfa5Symbol } from "@/components/common/brand";
 import { Tooltip } from "@/components/ui/menu";
 import { useAccess } from "@/hooks/use-access";
 import { canAccessRoute } from "@/lib/permissions";
@@ -15,13 +17,15 @@ import { useSession } from "@/stores/session-store";
 import { useNavBadges } from "./use-nav-badges";
 
 function isActive(pathname: string, href: string) {
-  if (href === "/dashboard") return pathname === "/dashboard";
-  if (href === "/documentos") return pathname === "/documentos" || (pathname.startsWith("/documentos/") && !pathname.startsWith("/documentos/modelos") && !pathname.startsWith("/documentos/favoritos"));
-  if (href === "/processos") return pathname === "/processos" || (pathname.startsWith("/processos/") && !pathname.startsWith("/processos/workflows"));
-  if (href === "/aprovacoes") return pathname.startsWith("/aprovacoes") || pathname.startsWith("/despachos");
-  if (href === "/reunioes") return pathname.startsWith("/reunioes") || pathname.startsWith("/actas");
-  if (href === "/configuracoes") return pathname === "/configuracoes" || ["/configuracoes/departamentos", "/configuracoes/workflows", "/configuracoes/modelos"].some((p) => pathname.startsWith(p));
-  return pathname === href || pathname.startsWith(href + "/");
+  const under = (p: string) => pathname === p || pathname.startsWith(p + "/");
+  if (href === "/dashboard") return pathname === "/dashboard" || under("/minha-area");
+  if (href === "/meus-documentos") return under("/meus-documentos") || under("/documentos/favoritos");
+  if (href === "/documentos") return under("/documentos") && !under("/documentos/favoritos");
+  if (href === "/processos") return (under("/processos") && !under("/processos/workflows")) || under("/tarefas");
+  if (href === "/aprovacoes") return under("/aprovacoes") || under("/despachos");
+  if (href === "/relatorios") return under("/relatorios") || under("/produtividade");
+  if (href === "/configuracoes") return under("/configuracoes") || under("/auditoria") || under("/processos/workflows");
+  return under(href);
 }
 
 export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
@@ -31,12 +35,13 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
   const [open, setOpen] = React.useState<Record<string, boolean>>({});
 
   const groups = React.useMemo(
-    () => NAVIGATION.map((g) => ({ ...g, items: g.items.filter((i) => canAccessRoute(ctx, i.href)) })).filter((g) => g.items.length > 0),
+    () => visibleNavigation(ctx),
     [ctx],
   );
 
   return (
     <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 scrollbar-none">
+      {ctx && can(ctx, "criar") && ctx.role.id !== "admin_sistema" && <NewDocumentButton collapsed={collapsed} onNavigate={onNavigate} />}
       {groups.map((g, gi) => (
         <div key={g.label} className={cn(gi > 0 && "mt-5")}>
           {collapsed ? (
@@ -64,6 +69,25 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
       ))}
     </nav>
   );
+}
+
+function NewDocumentButton({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+  const btn = (
+    <Link
+      href="/documentos/novo"
+      onClick={onNavigate}
+      data-testid="novo-documento"
+      className={cn(
+        "group mb-5 flex h-10 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#168B55] to-[#43A263] text-[13.5px] font-semibold text-white shadow-[0_6px_18px_-6px_rgba(22,139,85,0.7)] ring-1 ring-white/10 transition hover:brightness-110 active:scale-[0.98]",
+        collapsed && "mx-auto size-10",
+      )}
+      aria-label="Novo Documento"
+    >
+      <Plus className="size-[18px] transition-transform group-hover:rotate-90" aria-hidden />
+      {!collapsed && <span>Novo Documento</span>}
+    </Link>
+  );
+  return collapsed ? <Tooltip content="Novo Documento" side="right">{btn}</Tooltip> : btn;
 }
 
 function SidebarItem({ item, collapsed, active, badge, open, onToggle, onNavigate, pathname, canSee }: { item: NavItem; collapsed: boolean; active: boolean; badge: number; open: boolean; onToggle: () => void; onNavigate?: () => void; pathname: string; canSee: (href: string) => boolean }) {
@@ -124,7 +148,6 @@ function SidebarItem({ item, collapsed, active, badge, open, onToggle, onNavigat
 export function Sidebar() {
   const collapsed = useSession((s) => s.sidebarCollapsed);
   const setCollapsed = useSession((s) => s.setSidebarCollapsed);
-  const setTourOpen = useSession((s) => s.setTourOpen);
   return (
     <motion.aside
       animate={{ width: collapsed ? 76 : 272 }}
@@ -134,30 +157,21 @@ export function Sidebar() {
     >
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(67,162,99,0.18),transparent_55%)]" aria-hidden />
       <div className={cn("relative flex h-16 shrink-0 items-center", collapsed ? "justify-center px-2" : "px-4")}>
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5" aria-label={`${BRAND.platform} — início`}>
-          {collapsed ? <BrandSymbol size={38} /> : <BrandLogo height={30} onDark />}
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-3" aria-label={`${BRAND.platform} — Visão Geral`}>
+          {collapsed ? <Alfa5Symbol size={40} /> : <Alfa5Logo height={44} surface="dark" className="!p-1" />}
+          {!collapsed && (
+            <span className="min-w-0">
+              <span className="block truncate text-[14px] font-semibold leading-tight text-white">{BRAND.companyShort}</span>
+              <span className="block truncate text-[11px] text-sidebar-muted">{BRAND.platformShort}</span>
+            </span>
+          )}
         </Link>
       </div>
-      {!collapsed && (
-        <div className="relative mx-4 mb-3 flex items-center justify-between rounded-lg border border-sidebar-border bg-sidebar-elevated/60 px-3 py-2">
-          <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold text-white">{BRAND.platform}</p>
-            <p className="truncate text-[10.5px] text-sidebar-muted">Gestão Documental e Processos</p>
-          </div>
-        </div>
-      )}
       <SidebarContent collapsed={collapsed} />
       <div className="relative border-t border-sidebar-border p-3">
-        {!collapsed && (
-          <button onClick={() => setTourOpen(true)} className="mb-2 flex w-full items-center gap-2.5 rounded-lg bg-gradient-to-r from-brand-600/50 to-brand-700/30 px-3 py-2 text-left text-xs text-white ring-1 ring-brand-500/30 transition hover:from-brand-600/70">
-            <Sparkles className="size-4 text-brand-200" />
-            <span className="flex-1"><strong className="block font-semibold">Demonstração guiada</strong><span className="text-sidebar-muted">Conheça os módulos principais</span></span>
-          </button>
-        )}
         <button onClick={() => setCollapsed(!collapsed)} className={cn("flex h-8 w-full items-center gap-2 rounded-lg px-2.5 text-xs text-sidebar-muted transition hover:bg-sidebar-elevated hover:text-white", collapsed && "justify-center px-0")} aria-label={collapsed ? "Expandir barra lateral" : "Recolher barra lateral"}>
           {collapsed ? <ChevronsRight className="size-4" /> : <><ChevronsLeft className="size-4" /> Recolher menu</>}
         </button>
-        {!collapsed && <p className="mt-2 px-2.5 text-[10px] text-sidebar-muted/70">Desenvolvido pela {BRAND.developer}</p>}
       </div>
     </motion.aside>
   );

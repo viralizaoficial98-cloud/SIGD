@@ -140,6 +140,7 @@ export interface DocumentType {
 export type DocumentStatus =
   | "rascunho"
   | "registado"
+  | "assinado"
   | "em_analise"
   | "a_aguardar_parecer"
   | "a_aguardar_aprovacao"
@@ -199,6 +200,21 @@ export interface Comment {
   text: string;
 }
 
+/** Posição da assinatura no documento (percentagens relativas à página). */
+export interface SignaturePlacement {
+  page: number;
+  /** Canto superior esquerdo, em % da largura/altura da página. */
+  x: number;
+  y: number;
+  /** Largura da imagem em % da largura da página. */
+  width: number;
+}
+
+/**
+ * Assinatura aplicada a uma versão de um documento.
+ * NOTA: a imagem é apenas uma representação visual — não constitui assinatura
+ * digital certificada. A validação jurídica exigirá um serviço próprio no servidor.
+ */
 export interface Signature {
   id: ID;
   signerId: ID;
@@ -206,6 +222,38 @@ export interface Signature {
   signedAt: ISODate;
   validationCode: string;
   status: "valida_simulada";
+  /** Imagem (data URL) da assinatura registada do signatário no momento da assinatura. */
+  imageDataUrl?: string | null;
+  unitId?: ID;
+  /** Versão do documento assinada. */
+  version?: string;
+  /** Etapa do circuito (ex.: "Aprovado por"). */
+  stepLabel?: string;
+  placement?: SignaturePlacement | null;
+  comment?: string;
+  /** Assinatura de uma versão anterior, substituída por rectificação. */
+  superseded?: boolean;
+}
+
+/** Assinatura pessoal registada no perfil (mantida apenas em memória). */
+export interface UserSignature {
+  employeeId: ID;
+  dataUrl: string;
+  source: "carregada" | "desenhada";
+  updatedAt: ISODate;
+}
+
+export type SignatureStepStatus = "pendente" | "assinado";
+
+/** Etapa de um circuito de assinaturas múltiplas. */
+export interface SignatureStep {
+  id: ID;
+  /** Ex.: Elaborado por, Verificado por, Aprovado por, Autorizado por. */
+  label: string;
+  signerId: ID;
+  status: SignatureStepStatus;
+  signedAt: ISODate | null;
+  signatureId: ID | null;
 }
 
 export interface Document {
@@ -238,6 +286,10 @@ export interface Document {
   opinions: Opinion[];
   comments: Comment[];
   signatures: Signature[];
+  /** Exige assinatura antes de poder ser concluído. */
+  requiresSignature?: boolean;
+  /** Circuito de assinaturas (por ordem). */
+  signatureFlow?: SignatureStep[];
   relatedIds: ID[];
   favoriteOf: ID[]; // ids de funcionários
   locked: boolean;

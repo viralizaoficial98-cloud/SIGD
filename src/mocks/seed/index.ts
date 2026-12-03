@@ -11,11 +11,12 @@ import { AREAS, CATALOG, CLIENTES, FORNECEDORES, LOCAIS, MONTHS, SEMESTRES, TEMA
 import { generateContent, TEMPLATES_SEED } from "@/mocks/documents/content";
 import { assignUnitHeads, generateEmployees } from "@/mocks/employees/employees";
 import { WORKFLOWS_SEED } from "@/mocks/workflows/workflows";
+import { applySeedSignatureFlows, seedUserSignatures } from "@/mocks/signatures/flows";
 import type {
   Announcement, Approval, AppSettings, ArchiveFolder, Attachment, AuditAction, AuditLog, Confidentiality, Contract, ContractStatus, ContractType,
   Correspondence, CorrespondenceStatus, Dispatch, Document, DocumentStatus, DocumentTemplate, DocumentTypeId, DocumentVersion, Employee, FileKind,
   HistoryEntry, InboxItem, Meeting, Notification, NotificationType, OrganizationalUnit, Priority, Process, ProcessStatus, ProcessStep, Protocol,
-  Task, TaskStatus, User, Workflow,
+  Task, TaskStatus, User, UserSignature, Workflow,
 } from "@/types";
 
 export interface SeedData {
@@ -41,6 +42,8 @@ export interface SeedData {
   settings: AppSettings;
   sequences: Record<string, number>;
   positions: string[];
+  /** Assinaturas pessoais registadas (apenas em memória). */
+  userSignatures: Record<string, UserSignature>;
 }
 
 export const DEMO_USERS_DEF: Omit<User, "lastAccess" | "email">[] = [
@@ -136,7 +139,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
       .replace("{area}", rng.pick(AREAS))
       .replace("{trimestre}", `${rng.pick(TRIMESTRES)} ${year}`)
       .replace("{semestre}", `${rng.pick(SEMESTRES)} ${year}`)
-      .replace("{matricula}", `LD-${rng.int(10, 99)}-${rng.int(10, 99)}-DEMO`);
+      .replace("{matricula}", `LD-${rng.int(10, 99)}-${rng.int(10, 99)}-AA`);
 
   /* ======================================================================
      DOCUMENTOS
@@ -263,7 +266,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
         if (rng.chance(0.5) || status === "a_aguardar_assinatura") {
           if (status !== "a_aguardar_assinatura") {
             signatures.push({ id: `sig-${docId}`, signerId: approverId, position: emp.get(approverId)!.position, signedAt: iso(t), validationCode: validationCode(rng.int(1, 1e9)), status: "valida_simulada" });
-            history.push(h(t, approverId, "assinatura", "Assinatura electrónica (simulada)", "Assinatura simulada — sem validade jurídica"));
+            history.push(h(t, approverId, "assinatura", "Assinatura", "Sem validade jurídica"));
           }
         }
       }
@@ -272,14 +275,14 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     }
 
     const nAtt = rng.int(0, 3);
-    const attachments = Array.from({ length: nAtt }, (_, i) => attachment(["Anexo_tecnico", "Quadro_resumo", "Comprovativo", "Fotografia_demo", "Mapa_auxiliar"][i % 5] + `_${i + 1}`, authorId, created));
+    const attachments = Array.from({ length: nAtt }, (_, i) => attachment(["Anexo_tecnico", "Quadro_resumo", "Comprovativo", "Fotografia_local", "Mapa_auxiliar"][i % 5] + `_${i + 1}`, authorId, created));
     const ref = s.reference ?? nextRef(`${refCode(s.unitId)}/${typeInfo.code}`);
     const d: Document = {
       id: docId,
       reference: ref,
       title: s.title,
       subject: s.title,
-      description: `Documento de demonstração relativo a ${s.title.toLowerCase()}.`,
+      description: `Documento relativo a ${s.title.toLowerCase()}.`,
       typeId: s.typeId,
       category: s.category,
       keywords: s.keywords,
@@ -317,17 +320,17 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
 
   // Documentos de referência (cenários de apresentação)
   const showcase: DocSpec[] = [
-    { id: "doc-pca-desp", reference: `PCA/DESP/${year}/000021`, unitId: "pca", typeId: "despacho", category: "Institucional", title: "Despacho sobre a implementação do Sistema Integrado de Gestão Documental", conf: 2, keywords: ["SIGD", "transformação digital"], daysAgo: 34, status: "aprovado", authorId: "emp-pca", responsibleId: "emp-pca", approverId: "emp-pca", priority: "alta" },
+    { id: "doc-pca-desp", reference: `PCA/DESP/${year}/000021`, unitId: "pca", typeId: "despacho", category: "Institucional", title: "Despacho sobre a implementação da plataforma de gestão documental", conf: 2, keywords: ["gestão documental", "transformação digital"], daysAgo: 34, status: "aprovado", authorId: "emp-pca", responsibleId: "emp-pca", approverId: "emp-pca", priority: "alta" },
     { id: "doc-rh-mem", reference: `RH/MEM/${year}/000080`, unitId: "rh", typeId: "memorando", category: "Recursos Humanos", title: "Memorando administrativo sobre o plano de férias de " + (year + 1), conf: 2, keywords: ["férias", "planeamento"], daysAgo: 4, status: "a_aguardar_aprovacao", authorId: "emp-rh", approverId: "emp-adm-af", priority: "normal" },
     { id: "doc-fin-rel", reference: `FIN/REL/${year}/000143`, unitId: "fin", typeId: "relatorio", category: "Financeiro", title: `Relatório financeiro mensal — ${MONTHS[(now.getMonth() + 11) % 12]} ${year}`, conf: 4, keywords: ["finanças", "mensal"], daysAgo: 3, status: "a_aguardar_aprovacao", authorId: "emp-fin", approverId: "emp-pca", priority: "alta" },
     { id: "doc-ops-os", reference: `OPS/OS/${year}/000224`, unitId: "ops", typeId: "ordem_servico", category: "Operacional", title: "Ordem de serviço — reforço de vigilância no Posto Kilamba", conf: 3, keywords: ["vigilância", "ordem de serviço"], daysAgo: 2, status: "em_analise", authorId: "emp-ops", responsibleId: "emp-adm-ao", priority: "urgente" },
     { id: "doc-pat-req", reference: `PAT/REQ/${year}/000032`, unitId: "cmp", typeId: "requisicao", category: "Património", title: "Solicitação de aquisição de equipamentos de comunicação", conf: 2, keywords: ["aquisição", "rádios"], daysAgo: 6, status: "a_aguardar_parecer", authorId: "emp-cmp", responsibleId: "emp-fin", priority: "alta" },
-    { id: "doc-com-prop", reference: `COM/PROP/${year}/000075`, unitId: "mkt", typeId: "proposta", category: "Comercial", title: "Proposta comercial de serviços de segurança — Grupo Mineiro Demonstração", conf: 3, keywords: ["proposta", "cliente"], daysAgo: 5, status: "a_aguardar_aprovacao", authorId: "emp-mkt-tec", approverId: "emp-adm-af", priority: "alta" },
+    { id: "doc-com-prop", reference: `COM/PROP/${year}/000075`, unitId: "mkt", typeId: "proposta", category: "Comercial", title: "Proposta comercial de serviços de segurança — Grupo Mineiro Kwanza Norte", conf: 3, keywords: ["proposta", "cliente"], daysAgo: 5, status: "a_aguardar_aprovacao", authorId: "emp-mkt-tec", approverId: "emp-adm-af", priority: "alta" },
     { id: "doc-min-rel", unitId: "min", typeId: "relatorio_operacional", category: "Operacional", title: `Relatório mensal da Área Mineira — ${MONTHS[(now.getMonth() + 11) % 12]} ${year}`, conf: 2, keywords: ["área mineira", "mensal"], daysAgo: 2, status: "a_aguardar_aprovacao", authorId: "emp-min-tec", approverId: "emp-ops", priority: "normal" },
     { id: "doc-lda-map", unitId: "lda", typeId: "mapa", category: "Operacional", title: `Mapa de efectivos da Área Luanda — ${MONTHS[now.getMonth()]} ${year}`, conf: 3, keywords: ["efectivos", "Luanda"], daysAgo: 1, status: "em_analise", responsibleId: "emp-ops", priority: "normal" },
     { id: "doc-jur-par", unitId: "jur", typeId: "parecer", category: "Jurídico", title: "Parecer jurídico sobre contrato de prestação de serviços com Palanca Tecnologia, S.A.", conf: 3, keywords: ["parecer", "contrato"], daysAgo: 7, status: "a_aguardar_aprovacao", authorId: "emp-jur", approverId: "emp-pca", priority: "alta" },
     { id: "doc-aud-rel", unitId: "aud", typeId: "relatorio", category: "Auditoria", title: "Relatório de auditoria interna — procedimentos de compras", conf: 4, keywords: ["auditoria", "compras"], daysAgo: 9, status: "a_aguardar_aprovacao", authorId: "emp-aud", approverId: "emp-pca", priority: "alta" },
-    { id: "doc-sgp-req", unitId: "sgp", typeId: "requisicao", category: "Património", title: "Pedido de manutenção de viatura LD-27-41-DEMO", conf: 1, keywords: ["viatura", "manutenção"], daysAgo: 8, status: "em_analise", responsibleId: "emp-pat", priority: "normal" },
+    { id: "doc-sgp-req", unitId: "sgp", typeId: "requisicao", category: "Património", title: "Pedido de manutenção de viatura LD-27-41-AA", conf: 1, keywords: ["viatura", "manutenção"], daysAgo: 8, status: "em_analise", responsibleId: "emp-pat", priority: "normal" },
     { id: "doc-sec-acta", unitId: "sec", typeId: "acta", category: "Institucional", title: `Acta do Conselho de Administração — ${MONTHS[(now.getMonth() + 11) % 12]} ${year}`, conf: 4, keywords: ["acta", "conselho"], daysAgo: 6, status: "a_aguardar_aprovacao", authorId: "emp-sec", approverId: "emp-pca", priority: "alta" },
     { id: "doc-cmp-req", unitId: "cmp", typeId: "requisicao", category: "Património", title: `Requisição de material de escritório — ${MONTHS[now.getMonth()]}`, conf: 1, keywords: ["material", "escritório"], daysAgo: 1, status: "registado", authorId: "emp-cmp", priority: "baixa" },
     { id: "doc-scop-oc", unitId: "scop", typeId: "relatorio_operacional", category: "Operacional", title: "Relatório fictício de ocorrência operacional — Posto Viana Industrial", conf: 3, keywords: ["ocorrência", "SCOP"], daysAgo: 3, status: "a_aguardar_aprovacao", approverId: "emp-adm-ao", priority: "urgente" },
@@ -338,7 +341,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     { id: SALARY_DOC_ID, reference: `RH/MAP/${year}/000210`, unitId: "sal", typeId: "mapa", category: "Processamento Salarial", title: `Mapa de processamento salarial — ${MONTHS[(now.getMonth() + 11) % 12]} ${year}`, conf: 4, keywords: ["salários", "processamento salarial", "remunerações"], daysAgo: 5, status: "a_aguardar_aprovacao", authorId: "emp-head-sal", approverId: "emp-adm-af", priority: "alta" },
     { id: "doc-tv-rel", unitId: "tv", typeId: "relatorio_operacional", category: "Operacional", title: `Relatório documental de conformidade de serviços de valores — ${MONTHS[(now.getMonth() + 11) % 12]}`, conf: 4, keywords: ["valores", "conformidade"], daysAgo: 4, status: "a_aguardar_aprovacao", authorId: "emp-tva", approverId: "emp-adm-ao", priority: "alta" },
     { id: "doc-func-rascunho", unitId: "min", typeId: "requisicao", category: "Operacional", title: "Requisição de lanternas e rádios portáteis — Concessão Mineira Norte", conf: 1, keywords: ["requisição", "equipamentos"], daysAgo: 0, status: "rascunho", authorId: "emp-min-tec", priority: "normal" },
-    { id: "doc-com-rasc", unitId: "mkt", typeId: "proposta", category: "Comercial", title: "Proposta comercial — Condomínio Residencial Demo (rascunho)", conf: 2, keywords: ["proposta"], daysAgo: 1, status: "rascunho", authorId: "emp-mkt-tec", priority: "normal" },
+    { id: "doc-com-rasc", unitId: "mkt", typeId: "proposta", category: "Comercial", title: "Proposta comercial — Condomínio Residencial Talatona Sul (rascunho)", conf: 2, keywords: ["proposta"], daysAgo: 1, status: "rascunho", authorId: "emp-mkt-tec", priority: "normal" },
   ];
   showcase.forEach((s) => s.reference && usedRefs.add(s.reference));
   showcase.forEach((s) => makeDoc(s));
@@ -406,7 +409,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     "wf-rel-op": ["Relatório operacional mensal", "Relatório de rondas e patrulhas", "Relatório de disponibilidade de alarmes", "Relatório trimestral de conformidade"],
     "wf-parecer-jur": ["Parecer sobre regulamento disciplinar", "Parecer sobre cláusulas contratuais", "Parecer sobre litígio laboral fictício", "Parecer sobre protecção de dados"],
     "wf-corresp": ["Resposta a ofício de entidade externa", "Pedido de informação de cliente", "Correspondência de fornecedor"],
-    "wf-ocorrencia": ["Tratamento de ocorrência em posto", "Incidente com equipamento operacional", "Ocorrência de acesso não autorizado (simulada)"],
+    "wf-ocorrencia": ["Tratamento de ocorrência em posto", "Incidente com equipamento operacional", "Ocorrência de acesso não autorizado "],
     "wf-despesas": ["Despesa com deslocação em serviço", "Despesa de formação externa", "Despesa com evento institucional", "Despesa de manutenção de instalações"],
   };
 
@@ -573,7 +576,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
   /* ======================================================================
      CORRESPONDÊNCIA E PROTOCOLO
      ====================================================================== */
-  const EXTERNAL = ["Entidade Reguladora Fictícia do Sector de Segurança", "Grupo Mineiro Demonstração", "Banco Fictício Comercial", "Palanca Tecnologia, S.A.", "Kwanza Equipamentos, Lda.", "Administração Municipal Exemplo", "Instituto Nacional Fictício de Formação", "Complexo Logístico Exemplo", "Unidade Fabril Modelo", "Seguradora Demonstração, S.A."];
+  const EXTERNAL = ["Entidade Reguladora Fictícia do Sector de Segurança", "Grupo Mineiro Kwanza Norte", "Banco Fictício Comercial", "Palanca Tecnologia, S.A.", "Kwanza Equipamentos, Lda.", "Administração Municipal Exemplo", "Instituto Nacional Fictício de Formação", "Complexo Logístico Exemplo", "Unidade Fabril Modelo", "Seguradora Horizonte, S.A."];
   const CORR_SUBJECTS = ["Pedido de informação sobre serviços contratados", "Convite para reunião de coordenação", "Notificação de renovação de licença (fictícia)", "Pedido de proposta de serviços de vigilância", "Remessa de factura para pagamento", "Comunicação de alteração de contactos", "Pedido de declaração de conformidade", "Solicitação de relatório trimestral", "Resposta a pedido de cotação", "Agradecimento institucional"];
   const correspondences: Correspondence[] = [];
   const protocols: Protocol[] = [];
@@ -595,7 +598,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
       sender: direction === "recebida" ? ext : direction === "expedida" ? "ALFA 5, S.A." : unit.get(unitId)!.name,
       recipient: direction === "recebida" ? unit.get(unitId)!.name : direction === "expedida" ? ext : rng.pick(["Secretariado", "Departamento de Recursos Humanos", "Departamento Operativo e Asseguramento Técnico"]),
       subject,
-      summary: `${subject}. Correspondência fictícia registada para efeitos de demonstração da plataforma.`,
+      summary: `${subject}. Correspondência registada no protocolo.`,
       date: iso(date),
       channel: direction === "interna" ? "Plataforma interna" : rng.pick(["Correio físico", "E-mail institucional", "Entrega em mão"] as const),
       attachments: rng.chance(0.75) ? [attachment("Digitalizacao", "emp-sec", date, "pdf")] : [],
@@ -652,14 +655,14 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
      CONTRATOS
      ====================================================================== */
   const CONTRACT_DEFS: [ContractType, string, string, string][] = [
-    ["comercial", "Grupo Mineiro Demonstração", "Prestação de serviços de segurança patrimonial em concessão mineira", "com"],
+    ["comercial", "Grupo Mineiro Kwanza Norte", "Prestação de serviços de segurança patrimonial em concessão mineira", "com"],
     ["comercial", "Complexo Logístico Exemplo", "Serviços de vigilância e controlo de acessos", "com"],
     ["comercial", "Unidade Fabril Modelo", "Segurança industrial e rondas preventivas", "com"],
-    ["comercial", "Condomínio Residencial Demo", "Vigilância residencial 24 horas", "com"],
+    ["comercial", "Condomínio Residencial Talatona Sul", "Vigilância residencial 24 horas", "com"],
     ["comercial", "Banco Fictício Comercial", "Serviços de segurança de instalações (cenário fictício)", "com"],
     ["prestacao_servicos", "Palanca Tecnologia, S.A.", "Manutenção de sistemas de videovigilância", "pat"],
     ["prestacao_servicos", "Muxima Serviços Técnicos, Lda.", "Manutenção de instalações e climatização", "pat"],
-    ["prestacao_servicos", "Seguradora Demonstração, S.A.", "Seguro de frota e responsabilidade civil", "fin"],
+    ["prestacao_servicos", "Seguradora Horizonte, S.A.", "Seguro de frota e responsabilidade civil", "fin"],
     ["fornecedor", "Imbondeiro Fardamentos, Lda.", "Fornecimento de fardamento operacional", "pat"],
     ["fornecedor", "Kwanza Equipamentos, Lda.", "Fornecimento de rádios e equipamento de comunicação", "pat"],
     ["fornecedor", "Mussulo Auto Peças, Lda.", "Fornecimento de peças para frota", "pat"],
@@ -671,11 +674,11 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     ["protocolo", "Instituto Nacional Fictício de Formação", "Protocolo de cooperação em formação profissional", "cenf"],
     ["protocolo", "Universidade Exemplo de Luanda", "Protocolo de estágios profissionais", "rh"],
     ["confidencialidade", "Palanca Tecnologia, S.A.", "Acordo de confidencialidade sobre sistemas de segurança", "jur"],
-    ["confidencialidade", "Consultora Demonstração, Lda.", "Acordo de confidencialidade em auditoria externa", "aud"],
+    ["confidencialidade", "Consultora Atlântico, Lda.", "Acordo de confidencialidade em auditoria externa", "aud"],
     ["trabalho", "Colaborador fictício n.º A5-0144", "Contrato de trabalho a termo certo — vigilante", "rh"],
     ["trabalho", "Colaborador fictício n.º A5-0151", "Contrato de trabalho — técnico de facturação", "rh"],
     ["trabalho", "Colaborador fictício n.º A5-0156", "Contrato de trabalho — formador", "rh"],
-    ["prestacao_servicos", "Clínica Demonstração", "Medicina no trabalho e exames periódicos", "hsst"],
+    ["prestacao_servicos", "Clínica Bem-Estar", "Medicina no trabalho e exames periódicos", "hsst"],
     ["fornecedor", "Palanca Tecnologia, S.A.", "Licenças de software de gestão", "ti"],
   ];
   const contractStatusPlan: { status: ContractStatus; endIn: [number, number] }[] = [
@@ -730,7 +733,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     ["Reunião Departamental", "Reunião do Departamento de Recursos Humanos", -12, ["emp-rh", "emp-head-sal", "emp-head-pes", "emp-head-pasf"], "Sala RH"],
     ["Conselho de Administração", "Reunião extraordinária do Conselho de Administração", -8, boardIds, "Sala do Conselho — Sede"],
     ["Reunião Operacional", "Ponto de situação da Área Mineira", -2, ["emp-ops", "emp-head-min", "emp-min-tec", "emp-head-log"], "Videoconferência"],
-    ["Comissão Executiva", "Comissão Executiva — implementação do SIGD", 1, ["emp-pca", "emp-adm-af", "emp-adm-ao", "emp-ti", "emp-gat", "emp-sec"], "Sala do Conselho — Sede"],
+    ["Comissão Executiva", "Comissão Executiva — implementação da gestão documental", 1, ["emp-pca", "emp-adm-af", "emp-adm-ao", "emp-ti", "emp-gat", "emp-sec"], "Sala do Conselho — Sede"],
     ["Reunião de Direcção", "Reunião de Direcção — Administração e Finanças", 2, ["emp-adm-af", "emp-fin", "emp-rh", "emp-pat", "emp-com"], "Sala de Reuniões AF"],
     ["Reunião Departamental", "Planeamento de compras do 1.º trimestre", 4, ["emp-pat", "emp-cmp", "emp-head-sgp", "emp-fin"], "Sala Património"],
     ["Conselho de Administração", "Reunião ordinária do Conselho de Administração — fecho do exercício", 9, boardIds, "Sala do Conselho — Sede"],
@@ -762,7 +765,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
       supportDocIds: rng.sample(documents.filter((d) => d.confidentiality <= 3), 2).map((d) => d.id),
       status,
       minutes: {
-        content: past ? `<p>Acta da ${title.toLowerCase()}, realizada em ${location}. Documento de demonstração.</p><ol>${agenda.map((a) => `<li>${a.title}</li>`).join("")}</ol>` : "",
+        content: past ? `<p>Acta da ${title.toLowerCase()}, realizada em ${location}. </p><ol>${agenda.map((a) => `<li>${a.title}</li>`).join("")}</ol>` : "",
         status: status === "acta_publicada" ? "publicada" : status === "acta_em_aprovacao" ? "em_aprovacao" : status === "realizada" ? "rascunho" : "por_elaborar",
         approvedById: status === "acta_publicada" ? "emp-pca" : null,
         publishedAt: status === "acta_publicada" ? iso(plusDays(start, 3)) : null,
@@ -791,7 +794,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     return {
       id: `tar-${String(i + 1).padStart(3, "0")}`,
       title: TASK_TITLES[i % TASK_TITLES.length],
-      description: "Tarefa de demonstração associada à actividade documental da unidade.",
+      description: "Tarefa associada à actividade documental da unidade.",
       assigneeId,
       createdById: a.supervisorId ?? "emp-pca",
       unitId: deptOf(a.unitId).id,
@@ -871,9 +874,9 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
      ====================================================================== */
   const allIds = employees.map((e) => e.id);
   const ANN: [Announcement["type"], string, string, string, Announcement["audience"], boolean, boolean, number][] = [
-    ["comunicado", "Entrada em funcionamento do ALFA 5 | SIGD", "A partir do próximo mês, todos os documentos institucionais passam a ser registados e tramitados na plataforma ALFA 5 | SIGD. Serão realizadas sessões de formação por departamento.", "emp-pca", { kind: "empresa", ids: [] }, true, true, 2],
+    ["comunicado", "Entrada em funcionamento da plataforma ALFA 5 Gestão Documental", "A partir do próximo mês, todos os documentos institucionais passam a ser registados e tramitados na plataforma ALFA 5 Gestão Documental. Serão realizadas sessões de formação por departamento.", "emp-pca", { kind: "empresa", ids: [] }, true, true, 2],
     ["circular", "Circular sobre procedimentos internos de gestão documental", "Estabelece as regras de classificação, numeração e arquivo dos documentos institucionais. Leitura obrigatória para todas as chefias.", "emp-pca", { kind: "empresa", ids: [] }, true, false, 30],
-    ["aviso", "Manutenção programada da plataforma (simulada)", "No próximo sábado, entre as 22h00 e as 23h00, a plataforma poderá estar indisponível para manutenção técnica.", "emp-ti", { kind: "empresa", ids: [] }, false, false, 1],
+    ["aviso", "Manutenção programada da plataforma", "No próximo sábado, entre as 22h00 e as 23h00, a plataforma poderá estar indisponível para manutenção técnica.", "emp-ti", { kind: "empresa", ids: [] }, false, false, 1],
     ["memorando", "Plano de férias — prazo de submissão", "Os pedidos de férias para o próximo ano devem ser submetidos até ao final do mês corrente.", "emp-rh", { kind: "administracao", ids: ["af"] }, false, false, 4],
     ["politica", "Política de segurança da informação", "Reforça as regras de confidencialidade e de utilização dos recursos de informação da ALFA 5.", "emp-gat", { kind: "empresa", ids: [] }, false, true, 45],
     ["noticia", "CENFORSEG certifica nova turma de vigilantes", "Foi concluída mais uma acção de formação inicial no CENFORSEG, com elevada taxa de aproveitamento (notícia fictícia).", "emp-cenf", { kind: "empresa", ids: [] }, false, false, 6],
@@ -946,7 +949,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
 
   const settings: AppSettings = {
     companyName: "ALFA 5, S.A.",
-    platformName: "ALFA 5 | SIGD",
+    platformName: "ALFA 5 Gestão Documental",
     slogan: "Segurança na informação. Eficiência na gestão.",
     language: "pt-AO",
     timezone: "Africa/Luanda",
@@ -962,7 +965,11 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     positions: Array.from(new Set(employees.map((e) => e.position))).sort(),
   };
 
+  const userSignatures = seedUserSignatures(now);
+  applySeedSignatureFlows(documents, approvals, employees, now, userSignatures);
+
   return {
+    userSignatures,
     units, employees, users, documents, inbox, correspondences, protocols, processes, workflows, approvals, dispatches, contracts, meetings, tasks,
     announcements, notifications, auditLogs, templates: TEMPLATES_SEED.map((t) => ({ ...t })), folders: [], settings, sequences, positions: settings.positions,
   };

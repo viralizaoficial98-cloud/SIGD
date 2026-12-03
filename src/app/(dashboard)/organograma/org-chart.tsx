@@ -119,7 +119,7 @@ export function OrgChart() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Estrutura" title="Organograma" description="Estrutura orgânica da ALFA 5, S.A. — dados de demonstração, editáveis em memória." />
+      <PageHeader eyebrow="Estrutura" title="Organograma" description="Estrutura orgânica da ALFA 5, S.A." />
       <Card className="flex flex-wrap items-center gap-2 p-3">
         <SearchInput value={q} onChange={setQ} placeholder="Pesquisar unidade ou pessoa…" className="w-full sm:w-72" />
         {q && <span className="text-xs text-muted-foreground">{matches.size} unidade(s) encontrada(s)</span>}

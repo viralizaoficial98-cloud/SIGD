@@ -90,7 +90,7 @@ function emailOf(name: string, used: Set<string>) {
   let i = 2;
   while (used.has(base)) base = `${p[0]}.${p[p.length - 1]}${i++}`;
   used.add(base);
-  return `${base}@alfa5.demo`;
+  return `${base}@alfa5.local`;
 }
 
 export function generateEmployees(rng: Rng, units: OrganizationalUnit[], now: Date, total = 100): Employee[] {

@@ -10,7 +10,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
         <span className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-danger-soft text-danger shadow-card"><AlertTriangle className="size-8" /></span>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-danger">Ocorreu um erro</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Não foi possível apresentar esta página</h1>
-        <p className="mt-2 text-sm text-muted-foreground">Ocorreu um erro inesperado no protótipo. Pode tentar novamente; os dados de demonstração em memória mantêm-se.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Ocorreu um erro inesperado. Pode tentar novamente; a informação da sessão mantém-se.</p>
         {error.digest && <p className="mt-2 font-mono text-xs text-muted-foreground">Código: {error.digest}</p>}
         <div className="mt-6 flex justify-center gap-2">
           <button onClick={reset} className="inline-flex h-9 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary-hover"><RotateCcw className="size-4" /> Tentar novamente</button>

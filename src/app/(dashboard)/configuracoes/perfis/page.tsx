@@ -13,7 +13,7 @@ export default function PerfisPage() {
   const users = useData((s) => s.users);
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Administração" title="Perfis de acesso" description="Dez perfis de demonstração. As regras são simuladas no navegador; a autorização real será aplicada no servidor." actions={<Button variant="outline" asChild><Link href="/configuracoes/permissoes"><KeyRound /> Ver matriz</Link></Button>} />
+      <PageHeader eyebrow="Administração" title="Perfis de acesso" description="Perfis de acesso disponíveis e respectivas permissões." actions={<Button variant="outline" asChild><Link href="/configuracoes/permissoes"><KeyRound /> Ver matriz</Link></Button>} />
       <div className="grid gap-3 lg:grid-cols-2">
         {ROLE_ORDER.map((id) => {
           const r = ROLES[id];

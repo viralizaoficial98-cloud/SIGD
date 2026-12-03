@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   description: `${BRAND.fullName}. ${BRAND.slogan}`,
   applicationName: BRAND.platform,
   robots: { index: false, follow: false },
+  openGraph: { title: BRAND.platform, description: BRAND.slogan, siteName: BRAND.platform, images: [{ url: "/branding/alfa5-logo.jpg", width: 299, height: 251, alt: BRAND.company }] },
 };
 
 export const viewport: Viewport = {

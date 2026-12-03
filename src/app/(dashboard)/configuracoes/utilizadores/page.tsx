@@ -34,7 +34,7 @@ export default function UtilizadoresPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Administração" title="Utilizadores" description="Contas de demonstração associadas a funcionários fictícios." actions={<Button variant="outline" asChild><Link href="/configuracoes/permissoes"><KeyRound /> Matriz de permissões</Link></Button>} />
+      <PageHeader eyebrow="Administração" title="Utilizadores" description="Contas de utilizador associadas aos funcionários." actions={<Button variant="outline" asChild><Link href="/configuracoes/permissoes"><KeyRound /> Matriz de permissões</Link></Button>} />
       <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-soft/40 p-3.5 text-[13px]"><Info className="mt-0.5 size-4 shrink-0 text-info" /><p>Estas contas não têm palavras-passe nem credenciais reais. A autenticação e a gestão de identidades serão implementadas no servidor (ex.: SSO / Active Directory) numa fase posterior.</p></div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Contas" value={users.length} icon={<Users />} />
@@ -71,12 +71,12 @@ export default function UtilizadoresPage() {
           <DialogBody className="space-y-3">
             <Field label="Perfil" htmlFor="us-role"><NativeSelect id="us-role" value={newRole} onChange={(e) => setNewRole(e.target.value as RoleId)}>{ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].name}</option>)}</NativeSelect></Field>
             <p className="text-xs text-muted-foreground">{ROLES[newRole].description}</p>
-            <p className="rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">A alteração fica registada na auditoria simulada.</p>
+            <p className="rounded-md bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">A alteração fica registada na auditoria.</p>
           </DialogBody>
           <DialogFooter><Button variant="outline" onClick={() => setRoleFor(null)}>Cancelar</Button><Button disabled={!roleFor || newRole === roleFor.roleId} onClick={() => { if (!roleFor) return; services.administration.changeUserRole(roleFor.id, newRole); toast.success("Perfil alterado", { description: ROLES[newRole].name }); setRoleFor(null); }}>Guardar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
-      <ConfirmDialog open={!!toggle} onOpenChange={(v) => !v && setToggle(null)} title={toggle?.active ? "Desactivar conta?" : "Activar conta?"} description={toggle?.active ? "A conta deixa de estar disponível no selector de perfis de demonstração." : "A conta volta a ficar disponível."} confirmLabel={toggle?.active ? "Desactivar" : "Activar"} destructive={toggle?.active} onConfirm={() => { if (!toggle) return; services.administration.toggleUserActive(toggle.id); toast.success(toggle.active ? "Conta desactivada" : "Conta activada"); setToggle(null); }} />
+      <ConfirmDialog open={!!toggle} onOpenChange={(v) => !v && setToggle(null)} title={toggle?.active ? "Desactivar conta?" : "Activar conta?"} description={toggle?.active ? "A conta deixa de estar disponível em «Alternar utilizador»." : "A conta volta a ficar disponível."} confirmLabel={toggle?.active ? "Desactivar" : "Activar"} destructive={toggle?.active} onConfirm={() => { if (!toggle) return; services.administration.toggleUserActive(toggle.id); toast.success(toggle.active ? "Conta desactivada" : "Conta activada"); setToggle(null); }} />
     </div>
   );
 }

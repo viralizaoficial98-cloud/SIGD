@@ -1,17 +1,34 @@
 # Fluxos documentais
 
-> Os circuitos descritos são **exemplos provisórios** para demonstração. Não constituem procedimentos oficiais da ALFA 5 e devem ser validados com as áreas responsáveis. Todos podem ser alterados no editor visual (*Fluxos de Trabalho*).
+> Os circuitos descritos são **exemplos provisórios**. Não constituem procedimentos oficiais da ALFA 5 e devem ser validados com as áreas responsáveis. Todos podem ser alterados no editor visual (*Fluxos de Aprovação*).
 
 ## Ciclo de vida de um documento
 
+Etapas apresentadas no detalhe do documento:
+
 ```
-Rascunho → Registado → Em análise → A aguardar parecer → A aguardar aprovação → A aguardar assinatura → Aprovado → Concluído → Arquivado
-                                   ↘ Devolvido (correcção) ↗          ↘ Rejeitado
+Recebido → Em análise → Parecer → Aprovação → Assinatura → Encaminhamento / Arquivo
 ```
 
-- **Criação** em 5 etapas: tipo/modelo → dados gerais → classificação (prioridade, confidencialidade, prazo, responsável) → conteúdo e anexos → revisão. A referência provisória segue `{UNIDADE}/{TIPO}/{ANO}/{SEQ}` (configurável).
-- **Acções**: encaminhar, pedir parecer, emitir parecer (favorável/desfavorável/com reservas), pedir aprovação, aprovar, aprovar com observações, devolver, rejeitar (justificação obrigatória nas três últimas), emitir despacho, assinar (simulado), nova versão, anexos, comentários, concluir, arquivar, duplicar, favorito, descarregar (documento de demonstração).
-- Cada acção gera histórico, notificação, item na caixa de entrada do destinatário e registo de auditoria simulado.
+| Estado | Cor |
+| --- | --- |
+| Rascunho | Cinzento |
+| Recebido | Azul-claro |
+| Em análise | Azul |
+| Aguarda aprovação | Âmbar |
+| Aguarda assinatura | Roxo |
+| Devolvido | Laranja |
+| Aprovado | Verde-claro |
+| Assinado | Verde institucional |
+| Rejeitado | Vermelho |
+| Concluído | Verde |
+| Arquivado | Cinzento-escuro |
+
+- **Criação simplificada** (*+ Novo Documento*): tipo, assunto, destinatário, conteúdo, anexos, prioridade e prazo. Os restantes campos (aprovador, responsável, unidade, confidencialidade, categoria, palavras-chave, processo, signatários) estão em «Opções avançadas». Autor, departamento, cargo, data e referência provisória (`{UNIDADE}/{TIPO}/{ANO}/{SEQ}`) são preenchidos automaticamente. Acções: Guardar rascunho, Pré-visualizar, Enviar documento.
+- **Acção principal contextual**: Assinar, Aprovar, Emitir parecer ou Enviar, conforme a etapa e o utilizador. A barra mostra apenas as acções permitidas (Encaminhar, Aprovar, Assinar, Imprimir, Descarregar, Arquivar); as restantes (Aprovar com observações, Emitir Despacho, Solicitar Parecer, Devolver, Rejeitar, Definir signatários, Nova versão, …) estão em «Mais».
+- Devolver e rejeitar exigem justificação.
+- Um documento que exige assinatura não pode ser concluído sem ela (ver [ASSINATURAS.md](ASSINATURAS.md)).
+- Cada acção gera histórico, notificação, item na caixa de entrada do destinatário e registo de auditoria.
 
 ## Correspondência e protocolo
 

@@ -3,20 +3,21 @@ import type {
   MeetingStatus, NotificationType, Priority, ProcessStatus, TaskStatus, AuditAction, AnnouncementType, InboxState,
 } from "@/types";
 
-export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info" | "muted";
+export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info" | "muted" | "sky" | "blue" | "purple" | "orange" | "lime" | "green" | "dark";
 
 export const DOCUMENT_STATUS: Record<DocumentStatus, { label: string; tone: Tone }> = {
   rascunho: { label: "Rascunho", tone: "muted" },
-  registado: { label: "Registado", tone: "neutral" },
-  em_analise: { label: "Em análise", tone: "info" },
-  a_aguardar_parecer: { label: "A aguardar parecer", tone: "warning" },
-  a_aguardar_aprovacao: { label: "A aguardar aprovação", tone: "warning" },
-  devolvido: { label: "Devolvido", tone: "danger" },
-  a_aguardar_assinatura: { label: "A aguardar assinatura", tone: "info" },
-  aprovado: { label: "Aprovado", tone: "success" },
+  registado: { label: "Recebido", tone: "sky" },
+  em_analise: { label: "Em análise", tone: "blue" },
+  a_aguardar_parecer: { label: "Aguarda parecer", tone: "blue" },
+  a_aguardar_aprovacao: { label: "Aguarda aprovação", tone: "warning" },
+  devolvido: { label: "Devolvido", tone: "orange" },
+  a_aguardar_assinatura: { label: "Aguarda assinatura", tone: "purple" },
+  aprovado: { label: "Aprovado", tone: "lime" },
+  assinado: { label: "Assinado", tone: "green" },
   rejeitado: { label: "Rejeitado", tone: "danger" },
-  concluido: { label: "Concluído", tone: "brand" },
-  arquivado: { label: "Arquivado", tone: "muted" },
+  concluido: { label: "Concluído", tone: "success" },
+  arquivado: { label: "Arquivado", tone: "dark" },
 };
 
 export const PROCESS_STATUS: Record<ProcessStatus, { label: string; tone: Tone }> = {
@@ -138,13 +139,13 @@ export const AUDIT_ACTION: Record<AuditAction, { label: string; tone: Tone }> = 
   criacao: { label: "Criação", tone: "brand" },
   consulta: { label: "Consulta", tone: "neutral" },
   alteracao: { label: "Alteração", tone: "info" },
-  download: { label: "Download", tone: "neutral" },
+  download: { label: "Descarga", tone: "neutral" },
   encaminhamento: { label: "Encaminhamento", tone: "info" },
   aprovacao: { label: "Aprovação", tone: "success" },
   rejeicao: { label: "Rejeição", tone: "danger" },
   devolucao: { label: "Devolução", tone: "warning" },
   arquivamento: { label: "Arquivamento", tone: "muted" },
-  assinatura: { label: "Assinatura (simulada)", tone: "success" },
+  assinatura: { label: "Assinatura", tone: "success" },
   alteracao_permissoes: { label: "Alteração de permissões", tone: "warning" },
   alteracao_utilizador: { label: "Alteração de utilizador", tone: "warning" },
   acesso_negado: { label: "Acesso negado", tone: "danger" },

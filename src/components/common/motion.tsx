@@ -12,10 +12,10 @@ export function FadeIn({ children, delay = 0, className, y = 8 }: { children: Re
 }
 
 /** Entrada sequencial dos filhos (cards). */
-export function Stagger({ children, className, step = 0.045 }: { children: React.ReactNode; className?: string; step?: number }) {
+export function Stagger({ children, className, step = 0.045, ...rest }: { children: React.ReactNode; className?: string; step?: number; "data-testid"?: string }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : step } } }}>
+    <motion.div {...rest} className={className} initial="hidden" animate="show" variants={{ hidden: {}, show: { transition: { staggerChildren: reduce ? 0 : step } } }}>
       {children}
     </motion.div>
   );

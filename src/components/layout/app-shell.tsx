@@ -10,14 +10,12 @@ import { mutate } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
 import { pushAudit } from "@/services/mock/effects";
 import { AccessDenied } from "./access-denied";
-import { Assistant } from "./assistant";
 import { CommandPalette } from "./command-palette";
-import { DemoTour } from "./demo-tour";
 import { LoadingScreen } from "./loading-screen";
 import { MobileNav } from "./mobile-nav";
 import { NotificationPanel } from "./notification-panel";
 import { Sidebar } from "./sidebar";
-import { DemoRibbon, Topbar } from "./topbar";
+import { Topbar } from "./topbar";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const mounted = useMounted();
@@ -54,16 +52,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {allowed ? children : <AccessDenied />}
           </motion.div>
           <footer className="mx-auto flex max-w-[1500px] flex-col items-center justify-between gap-2 px-4 pb-6 pt-2 text-[11px] text-muted-foreground sm:flex-row sm:px-6 lg:px-8">
-            <span>{BRAND.company} · {BRAND.platform} · Protótipo desenvolvido pela {BRAND.developer}</span>
-            <DemoRibbon />
+            <span>{BRAND.company} · {BRAND.platformShort}</span>
+            <span>{BRAND.slogan}</span>
           </footer>
         </main>
       </div>
       <MobileNav />
       <CommandPalette />
       <NotificationPanel />
-      <Assistant />
-      <DemoTour />
     </div>
   );
 }

@@ -57,7 +57,7 @@ export function EmployeeDialog({ open, onOpenChange, employee, onCreated }: { op
             <Input id="em-pos" list="em-positions" value={f.position} onChange={(e) => setF({ ...f, position: e.target.value })} />
             <datalist id="em-positions">{positions.map((p) => <option key={p} value={p} />)}</datalist>
           </Field>
-          <Field label="E-mail institucional (fictício)" htmlFor="em-mail" error={err.email} required><Input id="em-mail" type="email" value={f.email} disabled={!!employee} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="nome.apelido@alfa5.demo" /></Field>
+          <Field label="E-mail institucional (fictício)" htmlFor="em-mail" error={err.email} required><Input id="em-mail" type="email" value={f.email} disabled={!!employee} onChange={(e) => setF({ ...f, email: e.target.value })} placeholder="nome.apelido@alfa5.local" /></Field>
           <Field label="Unidade orgânica" htmlFor="em-unit" error={err.unitId} required><NativeSelect id="em-unit" value={f.unitId} onChange={(e) => setF({ ...f, unitId: e.target.value })}><option value="">Seleccionar…</option>{units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</NativeSelect></Field>
           <Field label="Perfil de acesso" htmlFor="em-role"><NativeSelect id="em-role" value={f.roleId} onChange={(e) => setF({ ...f, roleId: e.target.value })}>{ROLE_ORDER.map((r) => <option key={r} value={r}>{ROLES[r].name}</option>)}</NativeSelect></Field>
           <Field label="Superior hierárquico" htmlFor="em-sup"><PersonSelect id="em-sup" value={f.supervisorId} onChange={(v) => setF({ ...f, supervisorId: v })} placeholder="Nenhum" /></Field>

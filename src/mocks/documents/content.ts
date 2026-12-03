@@ -16,7 +16,7 @@ export function generateContent(rng: Rng, typeId: DocumentTypeId, title: string,
       return [
         "<h2>1. Enquadramento</h2>",
         intro,
-        p("A informação aqui apresentada é fictícia e destina-se exclusivamente à demonstração da plataforma ALFA 5 | SIGD."),
+        p("Os elementos de suporte encontram-se em anexo."),
         "<h2>2. Indicadores do período</h2>",
         `<table><thead><tr><th>Indicador</th><th>Período actual</th><th>Período anterior</th></tr></thead><tbody>${rows}</tbody></table>`,
         "<h2>3. Principais constatações</h2>",
@@ -34,7 +34,7 @@ export function generateContent(rng: Rng, typeId: DocumentTypeId, title: string,
         "<hr/>",
         intro,
         p("Neste sentido, solicita-se a todos os colaboradores abrangidos a observância das orientações seguintes:"),
-        "<ol><li>Cumprimento rigoroso dos prazos estabelecidos;</li><li>Registo de todos os documentos na plataforma SIGD;</li><li>Comunicação imediata à chefia de quaisquer constrangimentos.</li></ol>",
+        "<ol><li>Cumprimento rigoroso dos prazos estabelecidos;</li><li>Registo de todos os documentos na plataforma de gestão documental;</li><li>Comunicação imediata à chefia de quaisquer constrangimentos.</li></ol>",
         p("Contamos com a habitual colaboração de todos."),
       ].join("");
     case "despacho":
@@ -60,9 +60,9 @@ export function generateContent(rng: Rng, typeId: DocumentTypeId, title: string,
         intro,
         "<h2>Bens / serviços solicitados</h2>",
         `<table><thead><tr><th>Descrição</th><th>Qtd.</th><th>Valor estimado</th></tr></thead><tbody>
-          <tr><td>Item de demonstração A</td><td>${rng.int(2, 20)}</td><td>${(rng.int(50, 400) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
-          <tr><td>Item de demonstração B</td><td>${rng.int(1, 10)}</td><td>${(rng.int(20, 200) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
-          <tr><td>Item de demonstração C</td><td>${rng.int(1, 5)}</td><td>${(rng.int(10, 90) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
+          <tr><td>Item A</td><td>${rng.int(2, 20)}</td><td>${(rng.int(50, 400) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
+          <tr><td>Item B</td><td>${rng.int(1, 10)}</td><td>${(rng.int(20, 200) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
+          <tr><td>Item C</td><td>${rng.int(1, 5)}</td><td>${(rng.int(10, 90) * 1000).toLocaleString("pt-PT")} Kz</td></tr>
         </tbody></table>`,
         "<h2>Justificação</h2>",
         p("A presente requisição destina-se a assegurar a continuidade operacional da unidade requerente."),
@@ -103,7 +103,7 @@ export const TEMPLATES_SEED: DocumentTemplate[] = [
   tpl("tpl-os", "Ordem de serviço", "ordem_servico", "Instruções de execução operacional.", "<p><strong>Ordem de Serviço n.º [n]</strong></p><p><strong>Executante:</strong> [Unidade]</p><p><strong>Instruções:</strong></p><ol><li>[Instrução]</li></ol><p><strong>Prazo:</strong> [Prazo]</p>", 73),
   tpl("tpl-convocatoria", "Convocatória", "convocatoria", "Convocação para reuniões e sessões.", "<p>Convocam-se [destinatários] para a reunião a realizar em [data], pelas [hora], em [local], com a seguinte ordem de trabalhos:</p><ol><li>[Ponto]</li></ol>", 52),
   tpl("tpl-parecer", "Parecer técnico", "parecer", "Parecer técnico ou jurídico estruturado.", "<h2>I. Objecto</h2><p>[Objecto]</p><h2>II. Análise</h2><p>[Análise]</p><h2>III. Conclusão</h2><p>Somos de parecer [favorável/desfavorável].</p>", 61),
-  tpl("tpl-contrato", "Minuta de contrato", "contrato", "Minuta base de contrato (demonstração).", "<p>Entre <strong>ALFA 5, S.A.</strong> e <strong>[Entidade]</strong>, é celebrado o presente contrato, que se rege pelas cláusulas seguintes:</p><h3>Cláusula 1.ª — Objecto</h3><p>[Objecto]</p><h3>Cláusula 2.ª — Vigência</h3><p>[Vigência]</p><h3>Cláusula 3.ª — Confidencialidade</h3><p>[Cláusula]</p>", 29),
+  tpl("tpl-contrato", "Minuta de contrato", "contrato", "Minuta base de contrato.", "<p>Entre <strong>ALFA 5, S.A.</strong> e <strong>[Entidade]</strong>, é celebrado o presente contrato, que se rege pelas cláusulas seguintes:</p><h3>Cláusula 1.ª — Objecto</h3><p>[Objecto]</p><h3>Cláusula 2.ª — Vigência</h3><p>[Vigência]</p><h3>Cláusula 3.ª — Confidencialidade</h3><p>[Cláusula]</p>", 29),
   tpl("tpl-auto", "Auto de entrega", "auto_entrega", "Registo de entrega de bens ou equipamentos.", "<p>Aos [data], procedeu-se à entrega dos bens abaixo discriminados:</p><table><thead><tr><th>Bem</th><th>N.º de série</th><th>Estado</th></tr></thead><tbody><tr><td>[Bem]</td><td>[Série]</td><td>[Estado]</td></tr></tbody></table><p>Entregou: ____________ Recebeu: ____________</p>", 44),
   tpl("tpl-procedimento", "Procedimento interno", "procedimento", "Descrição normalizada de procedimentos.", "<h2>1. Objectivo</h2><p>[Objectivo]</p><h2>2. Âmbito</h2><p>[Âmbito]</p><h2>3. Responsabilidades</h2><p>[Responsabilidades]</p><h2>4. Descrição</h2><ol><li>[Passo]</li></ol>", 22),
 ];
