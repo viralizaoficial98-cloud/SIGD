@@ -42,7 +42,7 @@ O workflow `.github/workflows/ci.yml` corre em cada Pull Request para `main` (e 
 
 ## Teste de fumo (Playwright)
 
-Com a aplicação a correr (`npm run dev`, ou `npm run build && npm start`):
+Com a aplicação a correr (`npm run dev` na porta 3000, ou `npm run build && npm start` em `127.0.0.1:3003`, indicando então `BASE_URL=http://127.0.0.1:3003`):
 
 ```bash
 npm run test:e2e

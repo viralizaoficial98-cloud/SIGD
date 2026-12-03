@@ -8,3 +8,9 @@ next-env.d.ts
 .DS_Store
 test-results
 playwright-report
+
+# Exemplo de configuração (sem credenciais)
+!.env.example
+
+# Registos locais do PM2 (quando configurados no projecto)
+logs/

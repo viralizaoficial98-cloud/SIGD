@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   title: { default: `${BRAND.platform} — ${BRAND.company}`, template: `%s · ${BRAND.platform}` },
   description: `${BRAND.fullName}. ${BRAND.slogan}`,
   applicationName: BRAND.platform,
-  robots: { index: false, follow: false },
+  robots: { index: false, follow: false, nocache: true, googleBot: { index: false, follow: false, noimageindex: true } },
   openGraph: { title: BRAND.platform, description: BRAND.slogan, siteName: BRAND.platform, images: [{ url: "/branding/alfa5-logo.jpg", width: 299, height: 251, alt: BRAND.company }] },
 };
 
