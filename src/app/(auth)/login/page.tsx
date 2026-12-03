@@ -5,11 +5,11 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { ArrowRight, Eye, EyeOff, FlaskConical, KeyRound, Loader2, Lock, Mail } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound, Loader2, Lock, Mail, UsersRound } from "lucide-react";
 import { BRAND } from "@/config/brand";
 import { ROLES } from "@/config/roles";
 import { EmployeeAvatar } from "@/components/common/avatar";
-import { BrandLogo } from "@/components/common/brand";
+import { Alfa5Logo } from "@/components/common/brand";
 import { LoginArtwork } from "@/components/layout/login-artwork";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
@@ -43,13 +43,13 @@ export default function LoginPage() {
 
   const onSubmit = (v: LoginValues) => {
     const u = users.find((x) => x.email.toLowerCase() === v.email.trim().toLowerCase());
-    if (!u) { setError("email", { message: "Conta de demonstração não encontrada. Seleccione uma das contas abaixo." }); return; }
-    if (!u.active) { setError("email", { message: "Esta conta de demonstração está desactivada." }); return; }
+    if (!u) { setError("email", { message: "Conta não encontrada. Seleccione um dos utilizadores abaixo." }); return; }
+    if (!u.active) { setError("email", { message: "Esta conta está desactivada." }); return; }
     setLoading(true);
     setTimeout(() => {
       login(u.id, remember);
       useSession.setState({ userId: u.id });
-      mutate((d) => pushAudit(d, "entrada", "sessao", null, "Início de sessão (demonstração)"));
+      mutate((d) => pushAudit(d, "entrada", "sessao", null, "Início de sessão"));
       toast.success(`Bem-vindo(a), ${employees.find((e) => e.id === u.employeeId)?.name.split(" ")[0]}`, { description: u.label });
       router.push("/dashboard");
     }, 700);
@@ -60,20 +60,19 @@ export default function LoginPage() {
       {/* Lado esquerdo — formulário */}
       <div className="relative flex w-full flex-col px-5 py-6 sm:px-10 lg:w-[46%] lg:px-14 xl:px-20">
         <div className="flex items-center justify-between">
-          <BrandLogo height={42} />
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-wide text-amber-800"><span className="size-1.5 animate-pulse rounded-full bg-amber-500" />Ambiente de demonstração</span>
+          <Alfa5Logo height={92} surface="light" />
         </div>
 
         <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }} className="mx-auto my-auto w-full max-w-[420px] py-10">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#168B55]">{BRAND.platform}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#168B55]">Plataforma de Gestão Documental</p>
           <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">Bem-vindo(a) de volta</h1>
-          <p className="mt-2 text-sm text-slate-500">Aceda ao {BRAND.fullName}.</p>
+          <p className="mt-2 text-sm text-slate-500">{BRAND.slogan}</p>
 
           <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
             <Field label="Endereço de e-mail" htmlFor="email" error={errors.email?.message}>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                <Input id="email" type="email" autoComplete="username" placeholder="nome.apelido@alfa5.demo" className="h-11 bg-white pl-9 text-[#17251e]" aria-invalid={!!errors.email} {...register("email")} />
+                <Input id="email" type="email" autoComplete="username" placeholder="nome.apelido@alfa5.local" className="h-11 bg-white pl-9 text-[#17251e]" aria-invalid={!!errors.email} {...register("email")} />
               </div>
             </Field>
             <Field label="Palavra-passe" htmlFor="password" error={errors.password?.message}>
@@ -99,9 +98,9 @@ export default function LoginPage() {
 
           <div className="mt-8">
             <div className="mb-3 flex items-center gap-2">
-              <FlaskConical className="size-4 text-[#168B55]" />
-              <p className="text-[13px] font-semibold">Contas de demonstração</p>
-              <span className="text-xs text-slate-400">— seleccione para preencher</span>
+              <UsersRound className="size-4 text-[#168B55]" />
+              <p className="text-[13px] font-semibold">Seleccionar utilizador</p>
+              <span className="text-xs text-slate-400">— preenche o e-mail automaticamente</span>
             </div>
             <div className="grid max-h-[248px] grid-cols-1 gap-1.5 overflow-y-auto pr-1 scrollbar-thin sm:grid-cols-2">
               {users.map((u) => {
@@ -117,7 +116,7 @@ export default function LoginPage() {
                 );
               })}
             </div>
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">Autenticação simulada: não são utilizadas credenciais reais. Qualquer palavra-passe é aceite para as contas de demonstração.</p>
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-400">Contas fictícias pré-configuradas. Esta versão não utiliza credenciais reais: a autenticação será validada pelo servidor na versão final.</p>
           </div>
         </motion.div>
 
@@ -132,12 +131,12 @@ export default function LoginPage() {
 
       <Dialog open={recoverOpen} onOpenChange={setRecoverOpen}>
         <DialogContent size="sm">
-          <DialogHeader title="Recuperar palavra-passe" description="Funcionalidade simulada nesta fase." icon={<KeyRound />} />
+          <DialogHeader title="Recuperar palavra-passe" description="Indique o seu e-mail institucional." icon={<KeyRound />} />
           <DialogBody>
-            <p className="text-sm text-muted-foreground">Na versão de produção, será enviado um código de verificação para o e-mail institucional. Nesta demonstração nenhum e-mail é enviado.</p>
+            <p className="text-sm text-muted-foreground">A recuperação de palavra-passe é tratada pela equipa de suporte informático. Contacte o Departamento de Tecnologias de Informação para redefinir o seu acesso.</p>
           </DialogBody>
           <DialogFooter>
-            <Button onClick={() => { setRecoverOpen(false); toast.info("Pedido simulado registado", { description: "Nenhum e-mail foi enviado (demonstração)." }); }}>Compreendi</Button>
+            <Button onClick={() => { setRecoverOpen(false); toast.info("Pedido registado", { description: "Contacte o suporte informático para concluir a redefinição." }); }}>Compreendi</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

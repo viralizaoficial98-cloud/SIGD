@@ -10,6 +10,13 @@ export const toneClass: Record<Tone, string> = {
   warning: "bg-warning-soft text-[#a16207] dark:text-warning ring-warning/30",
   danger: "bg-danger-soft text-danger ring-danger/25",
   info: "bg-info-soft text-info ring-info/25",
+  sky: "bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800",
+  blue: "bg-blue-50 text-blue-700 ring-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:ring-blue-800",
+  purple: "bg-violet-50 text-violet-700 ring-violet-200 dark:bg-violet-950/50 dark:text-violet-300 dark:ring-violet-800",
+  orange: "bg-orange-50 text-orange-700 ring-orange-200 dark:bg-orange-950/50 dark:text-orange-300 dark:ring-orange-800",
+  lime: "bg-[#ECF7EF] text-[#2F7D48] ring-[#BFE3CA] dark:bg-[#123322] dark:text-[#8FD3A6] dark:ring-[#235c3a]",
+  green: "bg-[#168B55] text-white ring-[#168B55] dark:bg-[#168B55] dark:text-white",
+  dark: "bg-slate-700 text-slate-50 ring-slate-700 dark:bg-slate-600 dark:ring-slate-500",
 };
 
 export const toneDot: Record<Tone, string> = {
@@ -20,6 +27,13 @@ export const toneDot: Record<Tone, string> = {
   warning: "bg-warning",
   danger: "bg-danger",
   info: "bg-info",
+  sky: "bg-sky-400",
+  blue: "bg-blue-500",
+  purple: "bg-violet-500",
+  orange: "bg-orange-500",
+  lime: "bg-[#43A263]",
+  green: "bg-white",
+  dark: "bg-slate-300",
 };
 
 export function Badge({ tone = "neutral", dot, className, children, ...props }: React.HTMLAttributes<HTMLSpanElement> & { tone?: Tone; dot?: boolean }) {

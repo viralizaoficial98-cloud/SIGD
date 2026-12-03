@@ -47,7 +47,7 @@ export function UnitFormDialog({ open, onOpenChange, unit, defaultParentId }: { 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent size="lg">
-        <DialogHeader title={unit ? "Editar unidade orgânica" : "Nova unidade orgânica"} description="As alterações são simuladas e repostas ao recarregar a página." icon={<Building2 />} />
+        <DialogHeader title={unit ? "Editar unidade orgânica" : "Nova unidade orgânica"} description="As alterações ficam activas durante a sessão." icon={<Building2 />} />
         <DialogBody className="grid gap-4 sm:grid-cols-2">
           <Field label="Designação" htmlFor="un-name" error={err.name} required className="sm:col-span-2"><Input id="un-name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Ex.: Departamento de Qualidade" /></Field>
           <Field label="Designação abreviada" htmlFor="un-short"><Input id="un-short" value={f.shortName} onChange={(e) => setF({ ...f, shortName: e.target.value })} placeholder="Ex.: Qualidade" /></Field>

@@ -3,7 +3,9 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckSquare, CornerUpLeft, Eye, Forward, History, PenLine, ThumbsUp, XCircle } from "lucide-react";
+import { CheckSquare, CornerUpLeft, Eye, FileSignature, Forward, History, PenLine, ThumbsUp, XCircle } from "lucide-react";
+import { ApproveSignDialog } from "@/components/signatures/approve-sign-dialog";
+import { canSignNow } from "@/lib/signatures";
 import { APPROVAL_STATUS } from "@/config/labels";
 import { DOCUMENT_TYPES } from "@/config/document-types";
 import { EmployeeAvatar } from "@/components/common/avatar";
@@ -28,7 +30,7 @@ import { normalize, stripHtml } from "@/lib/utils/format";
 import { cn } from "@/lib/utils/cn";
 import { services } from "@/services";
 import { useData } from "@/stores/data-store";
-import type { Approval } from "@/types";
+import type { Approval, Document } from "@/types";
 
 export function ApprovalsView() {
   const sp = useSearchParams();
@@ -40,6 +42,9 @@ export function ApprovalsView() {
   const [q, setQ] = React.useState("");
   const [decision, setDecision] = React.useState<{ a: Approval; d: Decision } | null>(null);
   const [fwd, setFwd] = React.useState<Approval | null>(null);
+  const [signing, setSigning] = React.useState<{ doc: Document; approvalId: string | null } | null>(null);
+  const documents = useData((s) => s.documents);
+  const toSign = documents.filter((d) => !approvals.some((a) => a.documentId === d.id && a.approverId === me && a.status === "pendente") && canSignNow(d, me, approvals));
   const highlight = sp.get("id");
   const now = new Date();
 
@@ -53,7 +58,7 @@ export function ApprovalsView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Processos e actividades" title="Aprovações" description="Decisões pendentes, histórico de decisões e pedidos de aprovação que submeteu." actions={<Button variant="outline" asChild><Link href="/despachos"><PenLine /> Despachos</Link></Button>} />
+      <PageHeader eyebrow="Gestão documental" title="Aprovações e Despachos" description="Documentos que aguardam a sua decisão ou assinatura." actions={<Button variant="outline" asChild><Link href="/despachos"><PenLine /> Despachos</Link></Button>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="A aguardar decisão" value={pending.length} icon={<CheckSquare />} tone="warning" />
         <MetricCard label="Fora do prazo" value={pending.filter((a) => a.dueAt && new Date(a.dueAt) < now).length} icon={<History />} tone="danger" />
@@ -71,6 +76,19 @@ export function ApprovalsView() {
         <SearchInput value={q} onChange={setQ} placeholder="Pesquisar…" className="w-full sm:w-72" />
       </Card>
 
+      {tab === "pendentes" && toSign.length > 0 && (
+        <Card className="border-violet-200 p-4 dark:border-violet-900" data-testid="aguardam-assinatura">
+          <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><FileSignature className="size-4 text-violet-600" /> Aguardam a sua assinatura <Badge tone="purple">{toSign.length}</Badge></p>
+          <ul className="divide-y divide-border">
+            {toSign.map((d) => (
+              <li key={d.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+                <Link href={`/documentos/${d.id}`} className="min-w-0"><span className="block font-mono text-xs text-muted-foreground">{d.reference}</span><span className="block truncate text-[14px] font-medium hover:text-primary">{d.title}</span></Link>
+                <div className="flex gap-1.5"><Button size="sm" onClick={() => setSigning({ doc: d, approvalId: null })}><FileSignature /> Assinar</Button><Button size="sm" variant="ghost" asChild><Link href={`/documentos/${d.id}`}><Eye /> Ver</Link></Button></div>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {list.length === 0 && <Card><EmptyState icon={<CheckSquare />} title={tab === "pendentes" ? "Sem aprovações pendentes" : "Sem registos"} description={tab === "pendentes" ? "Todas as decisões estão em dia." : undefined} /></Card>}
       <div className="space-y-3">
         {list.map((a) => {
@@ -97,10 +115,15 @@ export function ApprovalsView() {
                   {a.status === "pendente" ? <DeadlineBadge deadline={a.dueAt} /> : <Badge tone={APPROVAL_STATUS[a.status].tone} dot>{APPROVAL_STATUS[a.status].label}{a.decidedAt ? ` · ${formatDateTime(a.decidedAt)}` : ""}</Badge>}
                   {tab === "pendentes" && (
                     <div className="flex flex-wrap gap-1.5">
-                      <Button size="sm" onClick={() => setDecision({ a, d: "aprovado" })}><ThumbsUp /> Aprovar</Button>
+                      {canSignNow(d, me, approvals) ? (
+                        <>
+                          <Button size="sm" onClick={() => setSigning({ doc: d, approvalId: a.id })}><FileSignature /> Aprovar e Assinar</Button>
+                          <Button size="sm" variant="outline" onClick={() => setDecision({ a, d: "aprovado" })}><ThumbsUp /> Aprovar</Button>
+                        </>
+                      ) : <Button size="sm" onClick={() => setDecision({ a, d: "aprovado" })}><ThumbsUp /> Aprovar</Button>}
                       <Button size="sm" variant="outline" onClick={() => setDecision({ a, d: "devolvido" })}><CornerUpLeft /> Devolver</Button>
                       <Button size="sm" variant="destructive-outline" onClick={() => setDecision({ a, d: "rejeitado" })}><XCircle /> Rejeitar</Button>
-                      <Button size="sm" variant="ghost" onClick={() => setFwd(a)}><Forward /> Reencaminhar</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setFwd(a)}><Forward /> Encaminhar</Button>
                       <Button size="sm" variant="ghost" asChild><Link href={`/documentos/${d.id}`}><Eye /> Ver</Link></Button>
                     </div>
                   )}
@@ -112,6 +135,7 @@ export function ApprovalsView() {
       </div>
       {decision && document.get(decision.a.documentId) && <DecisionDialog open onOpenChange={(v) => !v && setDecision(null)} approvalId={decision.a.id} doc={document.get(decision.a.documentId)!} initial={decision.d} />}
       <ForwardDialog approval={fwd} onClose={() => setFwd(null)} />
+      {signing && <ApproveSignDialog open onOpenChange={(v) => !v && setSigning(null)} doc={documents.find((x) => x.id === signing.doc.id) ?? signing.doc} approvalId={signing.approvalId} withApproval={!!signing.approvalId} />}
     </div>
   );
 }
@@ -123,12 +147,12 @@ function ForwardDialog({ approval, onClose }: { approval: Approval | null; onClo
   return (
     <Dialog open={!!approval} onOpenChange={(v) => !v && onClose()}>
       <DialogContent size="md">
-        <DialogHeader title="Reencaminhar aprovação" description="A decisão passa para outro aprovador." icon={<Forward />} />
+        <DialogHeader title="Encaminhar aprovação" description="A decisão passa para outro aprovador." icon={<Forward />} />
         <DialogBody className="space-y-4">
           <Field label="Novo aprovador" htmlFor="fw-to" required><PersonSelect id="fw-to" value={to} onChange={setTo} /></Field>
           <Field label="Comentário" htmlFor="fw-c"><Textarea id="fw-c" rows={3} value={c} onChange={(e) => setC(e.target.value)} /></Field>
         </DialogBody>
-        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button disabled={!to} onClick={() => { if (!approval) return; services.approvals.forward(approval.id, to, c); toast.success("Aprovação reencaminhada"); onClose(); }}><Forward /> Reencaminhar</Button></DialogFooter>
+        <DialogFooter><Button variant="outline" onClick={onClose}>Cancelar</Button><Button disabled={!to} onClick={() => { if (!approval) return; services.approvals.forward(approval.id, to, c); toast.success("Aprovação reencaminhada"); onClose(); }}><Forward /> Encaminhar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );

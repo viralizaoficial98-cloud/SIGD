@@ -146,7 +146,7 @@ export function canViewPerformanceOf(ctx: AccessContext | null, employee: Employ
 
 export function canEditDocument(ctx: AccessContext | null, doc: Document): boolean {
   if (!ctx || !can(ctx, "editar")) return false;
-  if (doc.locked || ["aprovado", "arquivado", "concluido", "rejeitado"].includes(doc.status)) return false;
+  if (doc.locked || ["aprovado", "assinado", "arquivado", "concluido", "rejeitado"].includes(doc.status)) return false;
   return doc.authorId === ctx.employee.id || doc.responsibleId === ctx.employee.id || hasRole(ctx, "chefe_dep", "admin_af", "admin_op", "pca");
 }
 

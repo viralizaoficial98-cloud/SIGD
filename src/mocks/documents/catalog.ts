@@ -16,7 +16,7 @@ export interface CatalogEntry {
 export const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 export const LOCAIS = ["Posto Alfa-12", "Posto Kilamba", "Posto Viana Industrial", "Posto Cacuaco", "Concessão Mineira Norte", "Concessão Mineira Leste", "Base Logística de Viana", "Posto Talatona"];
 export const FORNECEDORES = ["Kwanza Equipamentos, Lda.", "Muxima Serviços Técnicos, Lda.", "Sol Nascente Comércio Geral", "Palanca Tecnologia, S.A.", "Imbondeiro Fardamentos, Lda.", "Mussulo Auto Peças, Lda.", "Cuanza Sul Logística", "Ngola Office Supply"];
-export const CLIENTES = ["Empresa Industrial Fictícia A", "Grupo Mineiro Demonstração", "Complexo Logístico Exemplo", "Banco Fictício Comercial", "Unidade Fabril Modelo", "Condomínio Residencial Demo"];
+export const CLIENTES = ["Empresa Industrial Fictícia A", "Grupo Mineiro Kwanza Norte", "Complexo Logístico Exemplo", "Banco Fictício Comercial", "Unidade Fabril Modelo", "Condomínio Residencial Talatona Sul"];
 
 export const CATALOG: CatalogEntry[] = [
   // Presidência / Secretariado / GAT

@@ -1,13 +1,14 @@
-# ALFA 5 | SIGD
+# ALFA 5 — Gestão Documental
 
-**Sistema Integrado de Gestão Documental e Tramitação Electrónica de Processos**
+**Plataforma de Gestão Documental**
 ALFA 5, S.A. — Segurança Industrial e Patrimonial · *Segurança na informação. Eficiência na gestão.*
-Protótipo desenvolvido pela **VIRALIZA**.
+Desenvolvido pela **VIRALIZA**.
 
-> **Protótipo funcional de alta fidelidade, exclusivamente frontend.**
-> Não existe backend, base de dados, autenticação real, envio de e-mails, IA real nem assinaturas digitais válidas.
+> **Aplicação exclusivamente frontend (fase actual).**
+> Não existe backend, base de dados, autenticação real, envio de e-mails nem serviços de assinatura digital certificada.
 > Todos os dados são **fictícios**, vivem **apenas em memória** e são repostos ao recarregar a página.
-> As permissões, a auditoria e as assinaturas são **simulações** — a segurança real será aplicada no servidor numa fase posterior.
+> As permissões e a auditoria são aplicadas no navegador; a segurança real será aplicada no servidor numa fase posterior.
+> As assinaturas são **imagens** apostas pelo próprio signatário — **sem validade jurídica**.
 
 ---
 
@@ -23,7 +24,7 @@ npm install
 npm run dev
 ```
 
-Abrir <http://localhost:3000> e escolher um perfil de demonstração no ecrã de entrada (não é necessária palavra-passe real).
+Abrir <http://localhost:3000> e seleccionar um utilizador no ecrã de entrada (não é necessária palavra-passe real).
 
 Compilação de produção:
 
@@ -41,58 +42,75 @@ npm run build && npm start
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Verificação de tipos TypeScript |
 | `npm test` | Testes unitários (Vitest) |
-| `npm run test:e2e` | Teste de fumo de ponta a ponta (Playwright; requer a aplicação a correr) |
+| `npm run test:e2e` | Teste de ponta a ponta (Playwright; requer a aplicação a correr) |
 | `npm run validate` | Tipos + lint + testes + compilação |
 
-## Logótipo oficial
+## Identidade visual
 
-O logótipo **não foi incluído** no pedido inicial. A aplicação procura automaticamente o ficheiro oficial em:
+- Logótipo oficial original em `public/branding/alfa5-logo.jpg`, apresentado sempre através do componente `<Alfa5Logo />` (`src/components/common/brand.tsx`), sem redesenho nem deformação.
+- Símbolo isolado (recorte do original) em `public/branding/alfa5-simbolo.png`, usado na barra lateral recolhida e como ícone do separador (`src/app/icon.png`, `src/app/apple-icon.png`).
+- Cores institucionais: `#168B55` (principal), `#43A263` (secundária), `#103B2B` (escura), `#F5F7F6` (fundo), `#E2E8E4` (contornos), `#17251E` (texto).
 
-```
-public/branding/alfa5-logo.webp   (também aceita .png, .svg, .jpg)
-public/branding/alfa5-simbolo.webp (opcional, para a barra lateral recolhida)
-```
+## Navegação simplificada
 
-Enquanto o ficheiro não existir, é apresentada uma **marca provisória** (texto "ALFA 5"), claramente identificada. O logótipo nunca é redesenhado nem gerado. Depois de colocar o ficheiro, reinicie o servidor (ou volte a compilar).
+| Grupo | Entradas |
+| --- | --- |
+| Área de trabalho | Visão Geral · Caixa de Entrada · Meus Documentos |
+| Gestão documental | Documentos · Protocolo · Correspondências · Processos · Aprovações e Despachos · Arquivo Digital |
+| Organização | Organograma · Departamentos · Funcionários |
+| Administração | Relatórios · Configurações |
 
-## Perfis de demonstração
+- Botão destacado **+ Novo Documento** no topo da barra lateral.
+- Contadores apenas quando existem pendências.
+- O menu adapta-se ao perfil: o Administrador de Sistema não vê a gestão documental.
+- Funcionalidades secundárias (contratos, reuniões, actas, comunicação interna, calendário, tarefas, editor de fluxos, assistente, produtividade, auditoria, notificações, favoritos e modelos) **mantêm o código e as rotas**, mas saíram do menu principal: estão integradas nos tipos de documento, nas Configurações, nos Relatórios, no sino de notificações e em «Meus Documentos». Ver `SECONDARY_ROUTES` em `src/config/navigation.ts`.
 
-| Conta | Perfil | O que demonstra |
-| --- | --- | --- |
-| PCA | Presidente do Conselho de Administração | Painel executivo, aprovações finais, despachos |
-| Administradora AF | Administração e Finanças | Pelouro AF, aprovações, documentos salariais |
-| Administrador AO | Área Operativa | Pelouro operativo |
-| Administrador Independente | Consulta não executiva | Indicadores globais, leitura |
-| Chefe de RH | Chefe de Departamento | Gestão documental do departamento |
-| Chefe Operativo | Chefe de Departamento | Validação de requisições |
-| Chefe de Secção — Compras | Chefe de Secção | Procedimentos de compras |
-| Secretariado | Secretariado | Protocolo, correspondência, agenda |
-| Funcionário — Área Mineira / Comercial | Funcionário | Requisições, controlo de acesso |
-| Auditor Interno | Auditor | Auditoria e conformidade (leitura) |
-| Administrador de Sistema | Administração técnica | Utilizadores e configurações, **sem acesso a conteúdo confidencial** |
+## Utilizadores de teste
 
-O selector **"Demonstração"** na barra superior permite alternar de perfil a qualquer momento. O menu do utilizador inclui **Reiniciar demonstração** (repõe os dados iniciais, com confirmação) e a **Demonstração guiada**.
+Em **Alternar utilizador** (barra superior) é possível mudar de perfil a qualquer momento.
 
-## Módulos
+| Conta | Perfil |
+| --- | --- |
+| PCA | Presidente do Conselho de Administração |
+| Administradora AF | Administração e Finanças |
+| Administrador AO | Área Operativa |
+| Administrador Independente | Consulta não executiva |
+| Chefe de RH / Operativo | Chefe de Departamento |
+| Chefe de Secção — Compras | Chefe de Secção |
+| Secretariado | Protocolo e correspondência |
+| Funcionário — Área Mineira / Comercial | Funcionário |
+| Auditor Interno | Auditoria (leitura) |
+| Administrador de Sistema | Utilizadores e configurações, **sem acesso a conteúdo confidencial** |
 
-Visão geral por perfil · Minha área · Caixa de entrada · Notificações · Documentos (assistente em 5 etapas, editor, versões, pareceres, aprovações, assinatura simulada) · Modelos · Favoritos · Protocolo electrónico (entrada/saída, comprovativo com QR) · Correspondências · Arquivo digital · Processos (tabela, Kanban, cronograma) · Editor visual de fluxos · Aprovações e despachos · Tarefas (Kanban) · Calendário · Contratos · Reuniões e actas · Comunicação interna · Organograma interactivo · Departamentos · Funcionários · Produtividade · Relatórios (impressão, PDF via impressão, CSV) · Auditoria · Configurações (utilizadores, perfis, matriz de permissões, estrutura, fluxos, modelos) · ALFA Assistente (simulado, baseado em regras sobre os dados autorizados).
+A reposição dos dados iniciais está em **Configurações → Área técnica → Repor dados iniciais**.
+
+## Assinaturas
+
+Resumo (detalhe em [docs/ASSINATURAS.md](docs/ASSINATURAS.md)):
+
+1. Cada utilizador regista a sua assinatura em **Meu Perfil → Minha Assinatura** (desenhar com rato, toque ou caneta, ou carregar PNG/JPEG/WEBP com recorte, redimensionamento e remoção automática de margens).
+2. A imagem fica **apenas na memória do navegador** (sem base de dados, `localStorage`, IndexedDB ou serviços externos) e só pode ser utilizada pelo próprio.
+3. Em **Aprovar e Assinar**, o signatário revê os dados, escolhe a assinatura registada (ou desenha/carrega uma nova), posiciona-a na pré-visualização e confirma expressamente.
+4. Circuitos com vários signatários (Elaborado / Verificado / Aprovado / Autorizado por) seguem por ordem; um documento que exige assinatura não pode ser concluído sem ela.
+5. A versão assinada fica bloqueada; alterações criam nova versão, que exige nova aprovação e nova assinatura.
 
 ## Documentação
 
 - [Arquitectura frontend](docs/ARQUITECTURA-FRONTEND.md)
-- [Guia de demonstração](docs/GUIA-DE-DEMONSTRACAO.md) — os 8 cenários para apresentação ao cliente
+- [Assinaturas](docs/ASSINATURAS.md)
+- [Fluxos documentais e estados](docs/FLUXOS-DOCUMENTAIS.md)
+- [Guia de apresentação](docs/GUIA-DE-DEMONSTRACAO.md)
 - [Design system](docs/DESIGN-SYSTEM.md)
 - [Integração futura com backend](docs/INTEGRACAO-FUTURA-BACKEND.md)
 - [Permissões e perfis](docs/PERMISSOES-E-PERFIS.md)
-- [Fluxos documentais](docs/FLUXOS-DOCUMENTAIS.md)
 - [Testes e validação](docs/TESTES-E-VALIDACAO.md)
 
 ## Limitações conhecidas
 
-- Sem persistência: recarregar a página repõe os dados (por desenho). Apenas o perfil activo é mantido em `sessionStorage`.
-- Controlo de acesso, auditoria e assinaturas são simulados no navegador e **não oferecem segurança real**.
-- Ficheiros carregados não são enviados para nenhum servidor; descargas geram documentos de demonstração.
+- Sem persistência: recarregar a página repõe os dados (por desenho). Apenas o utilizador activo é mantido em `sessionStorage`.
+- Controlo de acesso, auditoria e assinaturas são aplicados no navegador e **não oferecem segurança real**.
+- As assinaturas são imagens sem certificado digital e **sem validade jurídica**; as assinaturas dos dados iniciais são traços fictícios gerados automaticamente.
+- Ficheiros carregados não são enviados para nenhum servidor.
 - O "PDF" de relatórios utiliza a impressão do navegador ("Guardar como PDF").
-- Os circuitos de tramitação e o organograma são exemplos provisórios a validar com a ALFA 5; não constituem procedimentos oficiais.
-- Os indicadores de produtividade são apoio à gestão e não constituem avaliação de desempenho.
+- Os circuitos de tramitação e o organograma são exemplos a validar com a ALFA 5.
 - Os campos de data nativos seguem o idioma do navegador; a aplicação apresenta todas as datas em DD/MM/AAAA.

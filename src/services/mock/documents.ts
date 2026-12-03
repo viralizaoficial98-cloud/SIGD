@@ -2,6 +2,7 @@ import { uid, validationCode } from "@/lib/utils/random";
 import { mutate, getData } from "@/stores/data-store";
 import type { ApprovalService, DocumentService, DocumentSubmitMode, NewDocumentInput } from "@/services/contracts";
 import type { Approval, Attachment, Dispatch, Document, Opinion, Signature } from "@/types";
+import { currentSignatureStep, hasPendingSignatures } from "@/lib/signatures";
 import { closeInbox, currentActor, documentReference, employeeName, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
 
 function requireDoc(d: ReturnType<typeof getData>, id: string): Document {
@@ -11,7 +12,7 @@ function requireDoc(d: ReturnType<typeof getData>, id: string): Document {
 }
 
 function assertMutable(doc: Document) {
-  if (doc.locked || ["aprovado", "arquivado", "concluido"].includes(doc.status)) {
+  if (doc.locked || ["aprovado", "assinado", "arquivado", "concluido"].includes(doc.status)) {
     throw new Error("Documento aprovado ou arquivado: crie uma nova versão (rectificação).");
   }
 }
@@ -269,6 +270,10 @@ export class MockDocumentService implements DocumentService {
       if (wasLocked) {
         doc.locked = false;
         doc.status = "em_analise";
+        // As assinaturas da versão anterior deixam de valer para a nova versão:
+        // é necessária nova aprovação e nova assinatura.
+        doc.signatures.forEach((s) => { s.superseded = true; });
+        doc.signatureFlow?.forEach((s) => { s.status = "pendente"; s.signedAt = null; s.signatureId = null; });
       }
       doc.versions.push({ id: uid("v"), version, authorId: employee.id, createdAt: nowIso(), description, status: doc.status, content: doc.content, attachmentIds: doc.attachments.map((a) => a.id) });
       doc.updatedAt = nowIso();
@@ -282,6 +287,7 @@ export class MockDocumentService implements DocumentService {
     let sig!: Signature;
     mutate((d) => {
       const doc = requireDoc(d, id);
+      if (doc.signatureFlow?.length) throw new Error("Este documento tem circuito de assinaturas: utilize «Aprovar e Assinar».");
       sig = { id: uid("sig"), signerId: employee.id, position: employee.position, signedAt: nowIso(), validationCode: validationCode(), status: "valida_simulada" };
       doc.signatures.push(sig);
       if (doc.status === "a_aguardar_assinatura") {
@@ -289,8 +295,8 @@ export class MockDocumentService implements DocumentService {
         doc.locked = true;
       }
       doc.updatedAt = nowIso();
-      doc.history.push(historyEntry(employee.id, "assinatura", "Assinatura electrónica (simulada)", `Código ${sig.validationCode} — sem validade jurídica`));
-      pushAudit(d, "assinatura", "documento", id, `${doc.reference} — assinatura simulada`);
+      doc.history.push(historyEntry(employee.id, "assinatura", "Assinatura", `Código ${sig.validationCode} — sem validade jurídica`));
+      pushAudit(d, "assinatura", "documento", id, `${doc.reference} — assinatura`);
     });
     return sig;
   }
@@ -299,6 +305,7 @@ export class MockDocumentService implements DocumentService {
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
+      if (hasPendingSignatures(doc)) throw new Error("O documento exige assinatura antes de ser concluído.");
       doc.status = "concluido";
       doc.locked = true;
       doc.updatedAt = nowIso();
@@ -355,7 +362,18 @@ export class MockApprovalService implements ApprovalService {
       ap.decidedAt = nowIso();
       ap.comment = comment;
       const label = `${doc.reference} — ${doc.title}`;
-      if (decision === "aprovado" || decision === "aprovado_obs") {
+      if ((decision === "aprovado" || decision === "aprovado_obs") && hasPendingSignatures(doc)) {
+        // Aprovado, mas ainda falta assinar: segue para o signatário da etapa actual.
+        const step = currentSignatureStep(doc);
+        const signer = step?.signerId ?? employee.id;
+        doc.status = "a_aguardar_assinatura";
+        doc.responsibleId = signer;
+        doc.history.push(historyEntry(employee.id, "aprovacao", decision === "aprovado" ? "Aprovado" : "Aprovado com observações", `${comment || `Aprovado por ${employee.name}`} · aguarda assinatura`));
+        pushInbox(d, { recipientId: signer, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "aprovacao", deadline: doc.deadline, note: "Aprovado. Solicita-se assinatura." });
+        if (signer !== employee.id) pushNotification(d, signer, "aprovacao_solicitada", "Assinatura solicitada", label, `/documentos/${doc.id}`);
+        pushNotification(d, ap.requestedById, "documento_aprovado", "Documento aprovado (aguarda assinatura)", label, `/documentos/${doc.id}`);
+        pushAudit(d, "aprovacao", "documento", doc.id, label, "sucesso", comment || "Aprovação registada; assinatura pendente.");
+      } else if (decision === "aprovado" || decision === "aprovado_obs") {
         doc.status = "aprovado";
         doc.locked = true;
         doc.responsibleId = doc.authorId;
@@ -382,8 +400,9 @@ export class MockApprovalService implements ApprovalService {
         pushAudit(d, "devolucao", "documento", doc.id, label, "sucesso", comment);
       }
       doc.updatedAt = nowIso();
-      d.inbox.forEach((i) => { if (i.entityId === doc.id && i.recipientId === employee.id && i.state !== "concluido") i.state = "concluido"; });
-      d.inbox.forEach((i) => { if (i.entityId === doc.id && i.state === "aguardar_resposta") i.state = "concluido"; });
+      const awaitingMySignature = doc.status === "a_aguardar_assinatura" && doc.responsibleId === employee.id;
+      if (!awaitingMySignature) d.inbox.forEach((i) => { if (i.entityId === doc.id && i.recipientId === employee.id && i.state !== "concluido") i.state = "concluido"; });
+      if (doc.status !== "a_aguardar_assinatura") d.inbox.forEach((i) => { if (i.entityId === doc.id && i.state === "aguardar_resposta") i.state = "concluido"; });
     });
   }
 

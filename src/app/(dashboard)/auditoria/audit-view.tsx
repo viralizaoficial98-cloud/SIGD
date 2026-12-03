@@ -57,11 +57,11 @@ export function AuditView() {
     { id: "accao", header: "Acção", accessorKey: "action", cell: ({ row: { original: l } }) => <Badge tone={AUDIT_ACTION[l.action].tone}>{AUDIT_ACTION[l.action].label}</Badge> },
     { id: "obj", header: "Objecto", accessorKey: "entityLabel", cell: ({ row: { original: l } }) => <div className="max-w-[320px]"><p className="truncate text-[13px]">{l.entityLabel}</p><p className="text-[11px] text-muted-foreground">{ENTITY[l.entityType]}</p></div> },
     { id: "res", header: "Resultado", accessorKey: "result", cell: ({ row: { original: l } }) => <Badge tone={RESULT[l.result].tone} dot>{RESULT[l.result].label}</Badge> },
-    { id: "ip", header: "Endereço (simulado)", accessorKey: "ip", cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{String(getValue())}</span> },
+    { id: "ip", header: "Endereço", accessorKey: "ip", cell: ({ getValue }) => <span className="font-mono text-xs text-muted-foreground">{String(getValue())}</span> },
   ], [employee, unit]);
 
   const exportCsv = () => {
-    downloadCsv(list.map((l) => ({ Data: formatDateTime(l.at), Utilizador: employee.get(l.actorId)?.name, Perfil: ROLES[l.roleId].name, Unidade: unit.get(l.unitId)?.name, Acção: AUDIT_ACTION[l.action].label, Tipo: ENTITY[l.entityType], Objecto: l.entityLabel, Resultado: RESULT[l.result].label, IP: l.ip, Detalhes: l.details })), "auditoria-demonstracao");
+    downloadCsv(list.map((l) => ({ Data: formatDateTime(l.at), Utilizador: employee.get(l.actorId)?.name, Perfil: ROLES[l.roleId].name, Unidade: unit.get(l.unitId)?.name, Acção: AUDIT_ACTION[l.action].label, Tipo: ENTITY[l.entityType], Objecto: l.entityLabel, Resultado: RESULT[l.result].label, IP: l.ip, Detalhes: l.details })), "auditoria");
     services.administration.logReport("Registo de auditoria", "csv");
     toast.success("Registo exportado (CSV)");
   };
@@ -70,10 +70,10 @@ export function AuditView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Gestão e controlo" title="Auditoria" description="Rasto de acções registadas na plataforma de demonstração." actions={can(ctx, "exportar") ? <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button> : null} />
+      <PageHeader eyebrow="Gestão e controlo" title="Auditoria" description="Rasto de acções registadas na plataforma." actions={can(ctx, "exportar") ? <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button> : null} />
       <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-soft/40 p-3.5 text-[13px]">
         <Info className="mt-0.5 size-4 shrink-0 text-info" />
-        <p><strong>Registo de auditoria simulado.</strong> Gerado no navegador a partir de dados fictícios e reposto ao recarregar a página. Não é um registo real, inviolável nem com valor probatório — numa versão de produção, a auditoria será gerada e protegida no servidor (registos imutáveis, assinatura temporal e retenção controlada).</p>
+        <p><strong>Registo de auditoria da sessão.</strong> Os registos são gerados no navegador e repostos ao recarregar a página.</p>
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Eventos registados" value={logs.length} icon={<Activity />} />
@@ -100,11 +100,11 @@ export function AuditView() {
               <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Evento de auditoria</p>
               <h2 className="mt-1 text-lg font-semibold">{AUDIT_ACTION[sel.action].label}</h2>
               <dl className="mt-4 space-y-3 text-[13px]">
-                {[["Data e hora", formatDateTime(sel.at)], ["Utilizador", employee.get(sel.actorId)?.name], ["Perfil", ROLES[sel.roleId].name], ["Unidade", unit.get(sel.unitId)?.name], ["Tipo de objecto", ENTITY[sel.entityType]], ["Objecto", sel.entityLabel], ["Identificador", sel.entityId ?? "—"], ["Resultado", RESULT[sel.result].label], ["Endereço IP (simulado)", sel.ip], ["Detalhes", sel.details || "—"], ["Identificador do evento", sel.id]].map(([k, v]) => (
+                {[["Data e hora", formatDateTime(sel.at)], ["Utilizador", employee.get(sel.actorId)?.name], ["Perfil", ROLES[sel.roleId].name], ["Unidade", unit.get(sel.unitId)?.name], ["Tipo de objecto", ENTITY[sel.entityType]], ["Objecto", sel.entityLabel], ["Identificador", sel.entityId ?? "—"], ["Resultado", RESULT[sel.result].label], ["Endereço IP", sel.ip], ["Detalhes", sel.details || "—"], ["Identificador do evento", sel.id]].map(([k, v]) => (
                   <div key={k} className="grid grid-cols-[130px_1fr] gap-2 border-b border-border/60 pb-2"><dt className="text-muted-foreground">{k}</dt><dd className="break-words">{v}</dd></div>
                 ))}
               </dl>
-              <p className="mt-auto pt-4 text-[11.5px] text-muted-foreground">Evento simulado — sem valor probatório.</p>
+              <p className="mt-auto pt-4 text-[11.5px] text-muted-foreground">Registo interno — sem valor probatório.</p>
             </div>
           )}
         </SheetContent>

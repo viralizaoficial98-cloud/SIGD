@@ -38,7 +38,7 @@ export default function ArquivoPage() {
   const [newOpen, setNewOpen] = React.useState(false);
   const [name, setName] = React.useState("");
 
-  const archived = React.useMemo(() => docs.filter((d) => ["arquivado", "concluido", "aprovado"].includes(d.status)), [docs]);
+  const archived = React.useMemo(() => docs.filter((d) => ["arquivado", "concluido", "aprovado", "assinado"].includes(d.status)), [docs]);
   const yearOf = (d: Document) => String(new Date(d.archivedAt ?? d.updatedAt).getFullYear());
   const depOf = React.useCallback((d: Document) => getDepartmentOf(units, d.unitId)?.id ?? d.unitId, [units]);
 

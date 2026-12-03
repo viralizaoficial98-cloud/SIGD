@@ -20,7 +20,7 @@ export function AccessDenied({ resource }: { resource?: string }) {
         <p className="mt-2 text-sm text-muted-foreground">
           {resource ? `${resource} ` : "O recurso solicitado "}não está abrangido pelas permissões do perfil <strong className="text-foreground">{current ? ROLES[current.user.roleId].name : "actual"}</strong>. A tentativa foi registada na auditoria.
         </p>
-        <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> Controlo de acesso simulado no frontend — a segurança real será aplicada no servidor.</div>
+        <div className="mt-4 inline-flex items-center gap-2 rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground"><LockKeyhole className="size-3.5" /> O acesso é definido de acordo com o seu perfil e departamento.</div>
         <div className="mt-6 flex justify-center gap-2">
           <Button variant="outline" onClick={() => history.back()}><ArrowLeft /> Voltar</Button>
           <Button asChild><Link href="/dashboard">Ir para a Visão Geral</Link></Button>

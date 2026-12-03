@@ -29,7 +29,7 @@ export default function NotificacoesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
-      <PageHeader eyebrow="Área pessoal" title="Notificações" description={`${unread} por ler · as notificações são simuladas e não são enviadas por e-mail.`} actions={<>
+      <PageHeader eyebrow="Área pessoal" title="Notificações" description={`${unread} por ler `} actions={<>
         <Button variant="outline" asChild><Link href="/configuracoes"><Settings /> Preferências</Link></Button>
         <Button disabled={!unread} onClick={() => { services.notifications.markAllRead(); toast.success("Todas marcadas como lidas"); }}><CheckCheck /> Marcar todas como lidas</Button>
       </>} />

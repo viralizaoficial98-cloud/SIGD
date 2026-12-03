@@ -4,20 +4,15 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import {
-  Bell, CalendarDays, ChevronRight, CircleHelp, FilePlus2, FolderPlus, ListPlus, LogOut, Mail, Menu, Moon, MonitorPlay, Plus, RotateCcw, Search,
-  Sparkles, Stamp, Sun, UserRound, Users2, Video,
-} from "lucide-react";
+import { Bell, ChevronDown, ChevronRight, FolderOpen, LogOut, Menu, Moon, PenLine, RotateCcw, Search, Sun, UserRound } from "lucide-react";
 import { ROUTE_LABELS } from "@/config/navigation";
 import { ROLES } from "@/config/roles";
 import { EmployeeAvatar } from "@/components/common/avatar";
 import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/misc";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menu";
-import { useAccess, useCurrentUser } from "@/hooks/use-access";
-import { can, canAccessRoute } from "@/lib/permissions";
-import { cn } from "@/lib/utils/cn";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menu";
+import { useCurrentUser } from "@/hooks/use-access";
 import { useData } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
 import { ProfileSwitcher } from "./profile-switcher";
@@ -71,18 +66,19 @@ export function ThemeSwitcher() {
   );
 }
 
+/** Repõe os dados iniciais em memória (área técnica das Configurações). */
 export function ResetDemoDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const reset = useData((s) => s.reset);
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Reiniciar demonstração"
-      description="Todos os dados de demonstração serão repostos no estado inicial. As alterações efectuadas nesta sessão serão perdidas."
-      confirmLabel="Reiniciar"
+      title="Repor dados iniciais"
+      description="Todos os dados serão repostos no estado inicial. As alterações efectuadas nesta sessão serão perdidas."
+      confirmLabel="Repor dados"
       destructive
       icon={<RotateCcw />}
-      onConfirm={() => { reset(); toast.success("Demonstração reiniciada", { description: "Os dados foram repostos no estado inicial." }); }}
+      onConfirm={() => { reset(); toast.success("Dados repostos", { description: "A informação voltou ao estado inicial." }); }}
     />
   );
 }
@@ -90,27 +86,14 @@ export function ResetDemoDialog({ open, onOpenChange }: { open: boolean; onOpenC
 export function Topbar() {
   const router = useRouter();
   const current = useCurrentUser();
-  const ctx = useAccess();
   const badges = useNavBadges();
   const setCommandOpen = useSession((s) => s.setCommandOpen);
   const setMobileNavOpen = useSession((s) => s.setMobileNavOpen);
   const setNotificationsOpen = useSession((s) => s.setNotificationsOpen);
-  const setTourOpen = useSession((s) => s.setTourOpen);
-  const setAssistantOpen = useSession((s) => s.setAssistantOpen);
   const logout = useSession((s) => s.logout);
   const { resolvedTheme, setTheme } = useTheme();
-  const [resetOpen, setResetOpen] = React.useState(false);
   const [mac, setMac] = React.useState(false);
   React.useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
-
-  const create = [
-    { label: "Documento", icon: FilePlus2, href: "/documentos/novo" },
-    { label: "Registar correspondência", icon: Mail, href: "/protocolo/entrada" },
-    { label: "Registo de saída", icon: Stamp, href: "/protocolo/saida" },
-    { label: "Processo", icon: FolderPlus, href: "/processos/novo" },
-    { label: "Tarefa", icon: ListPlus, href: "/tarefas?nova=1" },
-    { label: "Reunião", icon: Video, href: "/reunioes?nova=1" },
-  ].filter((c) => canAccessRoute(ctx, c.href.split("?")[0]) && (can(ctx, "criar") || c.href.startsWith("/tarefas")));
 
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-2 border-b border-border bg-card/85 px-3 backdrop-blur-md sm:px-5">
@@ -122,9 +105,8 @@ export function Topbar() {
 
       <button
         onClick={() => setCommandOpen(true)}
-        className="group hidden h-9 w-64 items-center gap-2 rounded-lg border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition hover:border-brand-200 hover:bg-card sm:flex xl:w-80"
-        data-tour="search"
-        aria-label="Pesquisa global"
+        className="group hidden h-10 w-64 items-center gap-2 rounded-xl border border-border bg-muted/50 px-3 text-sm text-muted-foreground transition hover:border-brand-200 hover:bg-card sm:flex xl:w-80"
+        aria-label="Pesquisar"
       >
         <Search className="size-4" />
         <span className="flex-1 truncate whitespace-nowrap text-left">Pesquisar documentos, processos…</span>
@@ -132,26 +114,9 @@ export function Topbar() {
       </button>
       <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCommandOpen(true)} aria-label="Pesquisar"><Search /></Button>
 
-      {create.length > 0 && (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button size="md" className="hidden sm:inline-flex" data-tour="create"><Plus /> Criar</Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-60">
-            <DropdownMenuLabel>Criar novo</DropdownMenuLabel>
-            {create.map((c) => (
-              <DropdownMenuItem key={c.href} onSelect={() => router.push(c.href)}><c.icon /> {c.label}</DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      )}
-
       <div className="flex items-center">
-        <Tooltip content="ALFA Assistente (demonstração)">
-          <Button variant="ghost" size="icon" onClick={() => setAssistantOpen(true)} aria-label="Abrir ALFA Assistente" className="text-primary"><Sparkles /></Button>
-        </Tooltip>
         <Tooltip content="Notificações">
-          <Button variant="ghost" size="icon" className="relative" onClick={() => setNotificationsOpen(true)} aria-label={`Notificações (${badges.notifications} por ler)`}>
+          <Button variant="ghost" size="icon" className="relative" onClick={() => setNotificationsOpen(true)} aria-label={badges.notifications > 0 ? `Notificações (${badges.notifications} por ler)` : "Notificações"}>
             <Bell />
             {badges.notifications > 0 && (
               <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-danger text-[9px] font-bold text-white ring-2 ring-card">
@@ -159,12 +124,6 @@ export function Topbar() {
               </span>
             )}
           </Button>
-        </Tooltip>
-        <Tooltip content="Calendário">
-          <Button variant="ghost" size="icon" asChild className="hidden md:inline-flex"><Link href="/calendario" aria-label="Calendário"><CalendarDays /></Link></Button>
-        </Tooltip>
-        <Tooltip content="Ajuda e demonstração guiada">
-          <Button variant="ghost" size="icon" onClick={() => setTourOpen(true)} aria-label="Ajuda" className="hidden md:inline-flex"><CircleHelp /></Button>
         </Tooltip>
         <span className="hidden md:inline-flex"><ThemeSwitcher /></span>
       </div>
@@ -174,8 +133,13 @@ export function Topbar() {
       {current && (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 rounded-lg p-1 transition hover:bg-muted" aria-label="Menu do utilizador">
+            <button className="flex items-center gap-2 rounded-xl p-1 pr-2 transition hover:bg-muted" aria-label="Menu do utilizador" data-testid="menu-utilizador">
               <EmployeeAvatar employee={current.employee} size="sm" />
+              <span className="hidden max-w-[140px] text-left leading-tight lg:block">
+                <span className="block truncate text-[12.5px] font-semibold text-foreground">{current.employee.name.split(" ")[0]}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{ROLES[current.user.roleId].shortName}</span>
+              </span>
+              <ChevronDown className="hidden size-3.5 text-muted-foreground lg:block" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-72">
@@ -187,25 +151,15 @@ export function Topbar() {
               </div>
             </div>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => router.push(`/funcionarios/${current.employee.id}`)}><UserRound /> O meu perfil</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => router.push("/minha-area")}><Users2 /> Minha área de trabalho</DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setTourOpen(true)}><MonitorPlay /> Demonstração guiada</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/meu-perfil")}><UserRound /> Meu Perfil</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/meu-perfil?seccao=assinatura")}><PenLine /> Minha Assinatura</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => router.push("/meus-documentos")}><FolderOpen /> Meus Documentos</DropdownMenuItem>
             <DropdownMenuItem className="md:hidden" onSelect={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}><Moon /> Alternar tema</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setResetOpen(true)}><RotateCcw /> Reiniciar demonstração</DropdownMenuItem>
             <DropdownMenuItem destructive onSelect={() => { logout(); router.push("/login"); }}><LogOut /> Terminar sessão</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       )}
-      <ResetDemoDialog open={resetOpen} onOpenChange={setResetOpen} />
     </header>
-  );
-}
-
-export function DemoRibbon({ className }: { className?: string }) {
-  return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning-soft px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-[#92400e] dark:text-warning", className)}>
-      <span className="size-1.5 animate-pulse rounded-full bg-warning" /> Ambiente de demonstração
-    </span>
   );
 }

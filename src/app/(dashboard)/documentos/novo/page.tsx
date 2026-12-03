@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { NewDocumentWizard } from "./new-document-wizard";
+import { NewDocumentForm } from "./new-document-form";
 
-export const metadata = { title: "Novo documento" };
+export const metadata = { title: "Novo Documento" };
 
 export default function NovoDocumentoPage() {
-  return <Suspense><NewDocumentWizard /></Suspense>;
+  return <Suspense><NewDocumentForm /></Suspense>;
 }

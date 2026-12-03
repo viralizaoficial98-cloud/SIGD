@@ -2,7 +2,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Bell, Building2, Hash, KeyRound, LayoutTemplate, Lock, Plus, RotateCcw, Save, Server, Settings2, Tags, UserCog, Workflow, X } from "lucide-react";
+import { Bell, Building2, Hash, KeyRound, LayoutTemplate, Lock, Plus, RotateCcw, Save, Server, Settings2, ShieldCheck, Tags, UserCog, Workflow, Wrench, X } from "lucide-react";
+import { ResetDemoDialog } from "@/components/layout/topbar";
 import { CONFIDENTIALITY, NOTIFICATION_TYPE } from "@/config/labels";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
@@ -16,12 +17,13 @@ import { useData } from "@/stores/data-store";
 import type { NotificationType } from "@/types";
 
 const HUB = [
-  { href: "/configuracoes/utilizadores", label: "Utilizadores", text: "Contas de demonstração, estado e perfil atribuído.", icon: UserCog, perm: "gerir_utilizadores" as const },
+  { href: "/configuracoes/utilizadores", label: "Utilizadores", text: "Contas, estado e perfil atribuído.", icon: UserCog, perm: "gerir_utilizadores" as const },
   { href: "/configuracoes/perfis", label: "Perfis de acesso", text: "Perfis, responsabilidades e níveis de confidencialidade.", icon: KeyRound, perm: "gerir_utilizadores" as const },
   { href: "/configuracoes/permissoes", label: "Matriz de permissões", text: "Permissões por perfil, em formato de matriz.", icon: Lock, perm: "gerir_utilizadores" as const },
   { href: "/configuracoes/departamentos", label: "Estrutura organizacional", text: "Unidades, responsáveis, hierarquia e estado.", icon: Building2, perm: "configurar_departamentos" as const },
-  { href: "/configuracoes/workflows", label: "Fluxos de trabalho", text: "Editor visual dos circuitos de tramitação.", icon: Workflow, perm: "configurar_departamentos" as const },
-  { href: "/configuracoes/modelos", label: "Modelos de documentos", text: "Modelos institucionais reutilizáveis.", icon: LayoutTemplate, perm: null },
+  { href: "/configuracoes/workflows", label: "Fluxos de Aprovação", text: "Circuitos de tramitação e aprovação (editor avançado).", icon: Workflow, perm: "configurar_departamentos" as const },
+  { href: "/configuracoes/modelos", label: "Modelos de documentos", text: "Modelos institucionais usados na criação de documentos.", icon: LayoutTemplate, perm: null },
+  { href: "/auditoria", label: "Auditoria", text: "Registo das acções efectuadas na plataforma.", icon: ShieldCheck, perm: "consultar_auditoria" as const },
 ];
 
 export default function ConfiguracoesPage() {
@@ -29,6 +31,7 @@ export default function ConfiguracoesPage() {
   const settings = useData((s) => s.settings);
   const [f, setF] = React.useState(settings);
   const [cat, setCat] = React.useState("");
+  const [resetOpen, setResetOpen] = React.useState(false);
   React.useEffect(() => setF(settings), [settings]);
   const dirty = JSON.stringify(f) !== JSON.stringify(settings);
   const canEdit = can(ctx, "gerir_utilizadores") || can(ctx, "configurar_departamentos");
@@ -37,12 +40,12 @@ export default function ConfiguracoesPage() {
   const save = () => {
     if (!f.referenceFormat.includes("{SEQ}")) { toast.error("O formato de referência deve incluir {SEQ}."); return; }
     services.administration.updateSettings({ referenceFormat: f.referenceFormat, sequenceDigits: f.sequenceDigits, defaultRetentionYears: f.defaultRetentionYears, escalationDays: f.escalationDays, emailDigest: f.emailDigest, categories: f.categories, confidentialityLabels: f.confidentialityLabels });
-    toast.success("Configurações guardadas", { description: "Válidas até recarregar a página (sem persistência)." });
+    toast.success("Configurações guardadas", { description: "As alterações ficam activas durante a sessão." });
   };
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Administração" title="Configurações" description="Parâmetros gerais da plataforma de demonstração." actions={canEdit ? <>
+      <PageHeader eyebrow="Administração" title="Configurações" description="Parâmetros gerais da plataforma." actions={canEdit ? <>
         <Button variant="outline" disabled={!dirty} onClick={() => setF(settings)}><RotateCcw /> Repor</Button>
         <Button disabled={!dirty} onClick={save}><Save /> Guardar alterações</Button>
       </> : null} />
@@ -112,11 +115,20 @@ export default function ConfiguracoesPage() {
             {(Object.keys(NOTIFICATION_TYPE) as NotificationType[]).map((t) => (
               <label key={t} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[13px]">{NOTIFICATION_TYPE[t].label}<Switch checked={settings.notificationPrefs[t]} onCheckedChange={(v) => services.notifications.setPreference(t, v)} /></label>
             ))}
-            <label className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[13px] sm:col-span-2">Resumo diário por e-mail (simulado — nenhum e-mail é enviado)<Switch checked={f.emailDigest} disabled={!canEdit} onCheckedChange={(v) => setF({ ...f, emailDigest: v })} /></label>
+            <label className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-[13px] sm:col-span-2">Resumo diário por e-mail (indisponível nesta versão)<Switch checked={f.emailDigest} disabled={!canEdit} onCheckedChange={(v) => setF({ ...f, emailDigest: v })} /></label>
           </div>
         </Card>
       </div>
-      <p className="text-xs text-muted-foreground">Protótipo sem backend: as configurações vivem apenas em memória e são repostas ao recarregar. Ver docs/INTEGRACAO-FUTURA-BACKEND.md.</p>
+      {canEdit && (
+        <Card>
+          <CardHeader title="Área técnica" description="Operações de manutenção da sessão actual." icon={<Wrench />} />
+          <div className="flex flex-col gap-3 p-4 pt-0 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[13px] text-muted-foreground">Repõe toda a informação no estado inicial. As alterações efectuadas nesta sessão serão perdidas.</p>
+            <Button variant="outline" onClick={() => setResetOpen(true)} data-testid="repor-dados"><RotateCcw /> Repor dados iniciais</Button>
+          </div>
+        </Card>
+      )}
+      <ResetDemoDialog open={resetOpen} onOpenChange={setResetOpen} />
     </div>
   );
 }

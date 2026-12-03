@@ -209,7 +209,7 @@ export function ExecutiveDashboard() {
         <AgendaCard meetings={meetings} />
         <DelayedDepartmentsCard rows={workload} />
       </div>
-      <p className="text-center text-[11px] text-muted-foreground" style={{ color: c.axis }}>Indicadores calculados a partir de dados fictícios de demonstração. Os indicadores de desempenho são instrumentos de apoio à gestão.</p>
+      <p className="text-center text-[11px] text-muted-foreground" style={{ color: c.axis }}>Indicadores calculados a partir da informação registada. Os indicadores de desempenho são instrumentos de apoio à gestão.</p>
     </div>
   );
 }
@@ -390,7 +390,7 @@ export function SystemDashboard() {
         stats={[{ label: "Utilizadores activos", value: users.filter((u) => u.active).length }, { label: "Unidades orgânicas", value: units.length }, { label: "Fluxos configurados", value: workflows.length }]}
       />
       <Stagger className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StaggerItem><MetricCard label="Contas de demonstração" value={users.length} icon={<UserCog />} href="/configuracoes/utilizadores" /></StaggerItem>
+        <StaggerItem><MetricCard label="Contas de utilizador" value={users.length} icon={<UserCog />} href="/configuracoes/utilizadores" /></StaggerItem>
         <StaggerItem><MetricCard label="Funcionários registados" value={employees.length} icon={<Users />} href="/funcionarios" /></StaggerItem>
         <StaggerItem><MetricCard label="Acessos negados" value={denied.length} icon={<ShieldAlert />} tone="danger" href="/auditoria?accao=acesso_negado" /></StaggerItem>
         <StaggerItem><MetricCard label="Registos de auditoria" value={auditLogs.length} icon={<Archive />} href="/auditoria" /></StaggerItem>
@@ -405,7 +405,7 @@ export function SystemDashboard() {
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         {[
-          { icon: <UserCog />, title: "Gestão de utilizadores", text: "Activar, desactivar e alterar perfis das contas de demonstração.", href: "/configuracoes/utilizadores" },
+          { icon: <UserCog />, title: "Gestão de utilizadores", text: "Activar, desactivar e alterar perfis das contas de utilizador.", href: "/configuracoes/utilizadores" },
           { icon: <Workflow />, title: "Fluxos de trabalho", text: "Editor visual dos fluxos provisórios de tramitação.", href: "/processos/workflows" },
           { icon: <FolderOpen />, title: "Estrutura orgânica", text: "Criar, mover e editar departamentos e secções.", href: "/configuracoes/departamentos" },
         ].map((x) => (
@@ -416,7 +416,7 @@ export function SystemDashboard() {
         ))}
       </div>
       <Card>
-        <CardHeader title="Últimos acessos negados" description="Tentativas de acesso a áreas não autorizadas (simulado)" icon={<ShieldAlert />} />
+        <CardHeader title="Últimos acessos negados" description="Tentativas de acesso a áreas não autorizadas " icon={<ShieldAlert />} />
         <ul className="divide-y divide-border border-t border-border">
           {[...denied].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 6).map((l) => (
             <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-2.5 text-[13px]">

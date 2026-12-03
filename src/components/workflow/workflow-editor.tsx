@@ -162,7 +162,7 @@ function Canvas({ wf, editable }: { wf: Workflow; editable: boolean }) {
     const es: WorkflowEdge[] = edges.map((e) => ({ id: e.id, source: e.source, target: e.target, label: typeof e.label === "string" ? e.label : undefined, kind: ((e.data as { kind?: WorkflowEdge["kind"] })?.kind ?? "normal") }));
     services.workflows.save({ ...wf, ...meta, steps, edges: es });
     setDirty(false);
-    toast.success("Fluxo guardado", { description: "Nova versão registada (demonstração). Processos em curso mantêm a versão anterior." });
+    toast.success("Fluxo guardado", { description: "Nova versão registada. Processos em curso mantêm a versão anterior." });
   };
 
   const order = React.useMemo(() => {
@@ -252,7 +252,7 @@ function Canvas({ wf, editable }: { wf: Workflow; editable: boolean }) {
               <div className="flex justify-between"><dt className="text-muted-foreground">SLA total</dt><dd>{wf.steps.reduce((a, s) => a + s.slaDays, 0)} dias</dd></div>
               <div className="flex justify-between"><dt className="text-muted-foreground">Estado</dt><dd>{wf.active ? "Activo" : "Inactivo"}</dd></div>
             </dl>
-            <p className="rounded-lg bg-warning-soft/70 px-3 py-2 text-[11.5px] text-[#92400e] dark:text-warning">Fluxo provisório de demonstração — não constitui procedimento oficial da ALFA 5.</p>
+            <p className="rounded-lg bg-warning-soft/70 px-3 py-2 text-[11.5px] text-[#92400e] dark:text-warning">Fluxo provisório — não constitui procedimento oficial da ALFA 5.</p>
             {editable && <p className="text-xs text-muted-foreground">Seleccione um nó ou ligação para editar as propriedades.</p>}
             <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard?.writeText(JSON.stringify({ ...wf, steps: nodes.map((n) => n.data.step) }, null, 2)).then(() => toast.success("Definição JSON copiada")).catch(() => toast.error("Não foi possível copiar")); }}><Copy /> Copiar definição (JSON)</Button>
           </>

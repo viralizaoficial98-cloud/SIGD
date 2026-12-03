@@ -58,7 +58,7 @@ export function EmployeesView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Estrutura" title="Funcionários" description="Colaboradores fictícios da estrutura de demonstração, cargos e afectação orgânica." actions={<>
+      <PageHeader eyebrow="Estrutura" title="Funcionários" description="Colaboradores, cargos e afectação orgânica." actions={<>
         {can(ctx, "exportar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((e) => ({ Número: e.number, Nome: e.name, Cargo: e.position, Unidade: unitById.get(e.unitId)?.name, Perfil: ROLES[e.roleId].name, Situação: EMPLOYEE_STATUS[e.status].label, Admissão: formatDate(e.admissionDate) })), "funcionarios"); toast.success("Listagem exportada (CSV)"); }}><FileDown /> Exportar</Button>}
         {can(ctx, "gerir_utilizadores") || can(ctx, "configurar_departamentos") ? <Button onClick={() => setOpen(true)}><Plus /> Registar funcionário</Button> : null}
       </>} />

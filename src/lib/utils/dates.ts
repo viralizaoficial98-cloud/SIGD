@@ -128,3 +128,9 @@ export function fromInputDate(s: string, hour = 17): string {
   const [y, m, d] = s.split("-").map(Number);
   return new Date(y, (m ?? 1) - 1, d ?? 1, hour, 0, 0).toISOString();
 }
+
+/** Data e hora da assinatura: "02/12/2026 — 14h35". */
+export function formatSignatureDate(d: string | Date | null | undefined): string {
+  if (!d) return "—";
+  return `${formatDate(d)} — ${formatTime(d).replace(":", "h")}`;
+}

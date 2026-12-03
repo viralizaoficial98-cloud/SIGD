@@ -6,7 +6,7 @@ import { CONTRACT_STATUS, CONTRACT_TYPE, CORRESPONDENCE_STATUS, DOCUMENT_STATUS,
 import { DOCUMENT_TYPES } from "@/config/document-types";
 import { BRAND } from "@/config/brand";
 import { GroupedBarChart } from "@/components/charts";
-import { BrandLogo } from "@/components/common/brand";
+import { Alfa5Logo } from "@/components/common/brand";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -120,7 +120,7 @@ export default function RelatoriosPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Gestão e controlo" title="Relatórios" description="Relatórios de gestão gerados a partir dos dados de demonstração acessíveis ao seu perfil." />
+      <PageHeader eyebrow="Gestão e controlo" title="Relatórios" description="Relatórios de gestão gerados a partir da informação acessível ao seu perfil." />
       <div className="grid gap-4 xl:grid-cols-[300px_minmax(0,1fr)]">
         <Card className="h-fit p-2" data-print-hide>
           {groups.map((g) => (
@@ -150,7 +150,7 @@ export default function RelatoriosPage() {
 
           <Card className="p-6" data-print-root>
             <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
-              <BrandLogo height={36} />
+              <Alfa5Logo height={60} surface="light" />
               <div className="text-right text-xs text-muted-foreground"><p className="font-medium text-foreground">{BRAND.company}</p><p>Emitido em {formatDateTime(now)}</p><p>Por: {current?.employee.name} ({ctx.role.shortName})</p></div>
             </div>
             <div className="mt-4">
@@ -172,7 +172,7 @@ export default function RelatoriosPage() {
               </table>
               {out.rows.length > 200 && <p className="mt-2 text-xs text-muted-foreground">Pré-visualização limitada a 200 linhas. A exportação CSV inclui as {out.rows.length} linhas.</p>}
             </div>
-            <p className="mt-6 border-t border-border pt-3 text-[11px] text-muted-foreground">Relatório gerado pelo protótipo {BRAND.platform} com dados fictícios. Sem validade institucional. Indicadores de apoio à gestão.</p>
+            <p className="mt-6 border-t border-border pt-3 text-[11px] text-muted-foreground">Relatório gerado pela plataforma {BRAND.platform}. Indicadores de apoio à gestão.</p>
           </Card>
         </div>
       </div>

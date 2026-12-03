@@ -158,7 +158,7 @@ export function SignDialog({ open, onOpenChange, doc }: OpenProps & { doc: Docum
   const [result, setResult] = React.useState<Signature | null>(null);
   React.useEffect(() => { if (open) { setAck(false); setResult(null); } }, [open]);
   const sign = () => {
-    try { setResult(services.documents.sign(doc.id)); toast.success("Documento assinado (simulação)"); } catch (e) { toast.error("Não foi possível assinar", { description: String(e) }); }
+    try { setResult(services.documents.sign(doc.id)); toast.success("Documento assinado"); } catch (e) { toast.error("Não foi possível assinar", { description: String(e) }); }
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -166,7 +166,7 @@ export function SignDialog({ open, onOpenChange, doc }: OpenProps & { doc: Docum
         <DialogHeader title="Assinatura electrónica" description={doc.reference} icon={<FileSignature />} />
         <DialogBody className="space-y-4">
           <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-[13px] text-amber-900 dark:border-amber-700/60 dark:bg-amber-950/40 dark:text-amber-200">
-            <p className="font-semibold">Assinatura simulada — sem validade jurídica.</p>
+            <p className="font-semibold">Sem validade jurídica.</p>
             <p className="text-xs">Nesta fase não é utilizado certificado digital. A integração com um prestador de assinatura qualificada será feita na fase de produção.</p>
           </div>
           <dl className="grid grid-cols-[120px_1fr] gap-y-2 text-[13px]">
@@ -178,14 +178,14 @@ export function SignDialog({ open, onOpenChange, doc }: OpenProps & { doc: Docum
           {result ? (
             <div className="flex items-center gap-2 rounded-lg border border-success/40 bg-success-soft px-3 py-2.5 text-[13px] text-success"><CheckCircle2 className="size-4" /> Assinatura registada no histórico e na pré-visualização do documento.</div>
           ) : (
-            <label className="flex items-start gap-2 text-[13px]"><Checkbox checked={ack} onCheckedChange={(v) => setAck(!!v)} className="mt-0.5" /> Confirmo que revi o conteúdo e compreendo que se trata de uma assinatura de demonstração.</label>
+            <label className="flex items-start gap-2 text-[13px]"><Checkbox checked={ack} onCheckedChange={(v) => setAck(!!v)} className="mt-0.5" /> Confirmo que revi o conteúdo e compreendo que esta assinatura não tem validade jurídica.</label>
           )}
         </DialogBody>
         <DialogFooter>
           {result ? <Button onClick={() => onOpenChange(false)}>Concluir</Button> : (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-              <Button disabled={!ack} onClick={sign}><PenLine /> Assinar (simulação)</Button>
+              <Button disabled={!ack} onClick={sign}><PenLine /> Assinar</Button>
             </>
           )}
         </DialogFooter>

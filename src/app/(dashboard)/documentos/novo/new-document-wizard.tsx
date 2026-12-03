@@ -265,7 +265,7 @@ export function NewDocumentWizard() {
                   <div>
                     <p className="mb-2 text-[13px] font-medium">Anexos</p>
                     <FileUploader value={f.attachments} onChange={(v) => set("attachments", v)} uploadedById={ctx.employee.id} />
-                    <p className="mt-1.5 text-xs text-muted-foreground">Os ficheiros ficam apenas na memória do navegador durante a sessão de demonstração — não são enviados para nenhum servidor.</p>
+                    <p className="mt-1.5 text-xs text-muted-foreground">Os ficheiros ficam apenas na memória do navegador durante a sessão — não são enviados para nenhum servidor.</p>
                   </div>
                 </div>
               )}

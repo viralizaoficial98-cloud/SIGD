@@ -9,7 +9,8 @@ export default function NotFound() {
   return (
     <main className="grid min-h-dvh place-items-center bg-background px-4">
       <div className="max-w-md text-center">
-        <span className="mx-auto mb-6 grid size-16 place-items-center rounded-2xl bg-accent text-primary shadow-card"><FileQuestion className="size-8" /></span>
+        <img src="/branding/alfa5-logo.jpg" alt={`${BRAND.company} — ${BRAND.sector}`} width={95} height={80} className="mx-auto mb-6 h-20 w-auto rounded-xl bg-white p-1" />
+        <span className="mx-auto mb-4 grid size-12 place-items-center rounded-2xl bg-accent text-primary"><FileQuestion className="size-6" /></span>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Erro 404</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight">Página não encontrada</h1>
         <p className="mt-2 text-sm text-muted-foreground">O endereço solicitado não existe ou foi movido. Verifique a ligação ou regresse à visão geral.</p>
