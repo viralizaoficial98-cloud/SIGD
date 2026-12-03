@@ -32,13 +32,20 @@ Compilação de produção:
 npm run build && npm start
 ```
 
+Em produção, `npm start` escuta em `127.0.0.1` e na porta `PORT` (por omissão 3003). Para escutar em todas as interfaces durante testes locais, usar `npm run start:local` (porta 3000).
+
+## Publicação no VPS
+
+Publicação com PM2 (`ecosystem.config.cjs`, processo `alfa5-demo`) atrás do Apache do cPanel/WHM, com SSL por AutoSSL, protecção de acesso por autenticação HTTP e sem indexação: ver [docs/DEPLOY-VPS.md](docs/DEPLOY-VPS.md). Variáveis de execução em [`.env.example`](.env.example) (sem credenciais).
+
 ### Scripts
 
 | Comando | Descrição |
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Compilação de produção |
-| `npm start` | Servir a compilação de produção |
+| `npm start` | Servir a compilação de produção em `127.0.0.1:${PORT:-3003}` |
+| `npm run start:local` | Servir a compilação de produção em todas as interfaces (porta 3000) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Verificação de tipos TypeScript |
 | `npm test` | Testes unitários (Vitest) |
@@ -97,6 +104,7 @@ Resumo (detalhe em [docs/ASSINATURAS.md](docs/ASSINATURAS.md)):
 ## Documentação
 
 - [Arquitectura frontend](docs/ARQUITECTURA-FRONTEND.md)
+- [Publicação no VPS](docs/DEPLOY-VPS.md)
 - [Assinaturas](docs/ASSINATURAS.md)
 - [Fluxos documentais e estados](docs/FLUXOS-DOCUMENTAIS.md)
 - [Guia de apresentação](docs/GUIA-DE-DEMONSTRACAO.md)
