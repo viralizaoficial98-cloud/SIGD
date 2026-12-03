@@ -71,6 +71,22 @@ describe("assinaturas (memória do navegador)", () => {
     expect(d.signatures[1].placement?.x).toBe(60);
   });
 
+  it("um documento assinado não pode ser alterado directamente", () => {
+    const id = setup();
+    as("u-adm-af");
+    services.signatures.approveAndSign(id, { approvalId: pendingApproval(id)!.id, signatureOwnerId: "emp-adm-af", confirmed: true });
+    as("u-pca");
+    services.signatures.approveAndSign(id, { signatureOwnerId: "emp-pca", confirmed: true });
+    const before = JSON.stringify(doc(id));
+    expect(() => services.documents.update(id, { title: "Título alterado" })).toThrow();
+    expect(() => services.documents.rename(id, "Outro título")).toThrow();
+    expect(() => services.documents.addAttachments(id, [])).toThrow(/assinado/);
+    expect(() => services.documents.removeAttachment(id, "x")).toThrow();
+    expect(() => services.signatures.setFlow(id, [{ label: "Aprovado por", signerId: "emp-pca" }])).toThrow(/assinado/);
+    expect(() => services.signatures.approveAndSign(id, { signatureOwnerId: "emp-pca", confirmed: true })).toThrow();
+    expect(JSON.stringify(doc(id))).toBe(before);
+  });
+
   it("uma nova versão invalida as assinaturas e reinicia o circuito", () => {
     const id = setup();
     as("u-adm-af");

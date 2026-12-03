@@ -2,7 +2,7 @@
   "name": "alfa5-sigd",
   "version": "0.1.0",
   "private": true,
-  "description": "ALFA 5 | SIGD — Sistema Integrado de Gestão Documental e Tramitação Electrónica de Processos (protótipo frontend). Desenvolvido pela VIRALIZA.",
+  "description": "ALFA 5 — Plataforma de Gestão Documental (frontend). Desenvolvido pela VIRALIZA.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

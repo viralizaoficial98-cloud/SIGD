@@ -240,6 +240,7 @@ export class MockDocumentService implements DocumentService {
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
+      if (doc.locked || doc.status === "assinado") throw new Error("Documento assinado: crie uma nova versão para adicionar anexos.");
       doc.attachments.push(...files);
       doc.history.push(historyEntry(employee.id, "edicao", "Anexos adicionados", files.map((f) => f.name).join(", ")));
       pushAudit(d, "alteracao", "documento", id, `Anexos em ${doc.reference}`);

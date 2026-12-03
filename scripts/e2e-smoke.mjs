@@ -50,6 +50,8 @@ async function run(label, contextOpts, users, routes) {
       const text = await page.locator("body").innerText().catch(() => "");
       const bad = text.match(FORBIDDEN);
       if (bad) errors.push(`texto proibido visível: «${bad[0]}»`);
+      const title = await page.title();
+      if (FORBIDDEN.test(title)) errors.push(`texto proibido no título: «${title}»`);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
       if (overflow) errors.push("scroll horizontal na página");
       const status = !h1.trim() ? "SEM TÍTULO" : errors.length ? "ERRO" : "ok";
@@ -86,6 +88,40 @@ async function identityAndNavigation() {
   check(!(await page.getByTestId("novo-documento").count()), "[navegação] Administrador de Sistema vê «Novo Documento»");
   await page.goto(`${BASE}/configuracoes`, { waitUntil: "networkidle" });
   check(await page.getByTestId("repor-dados").count(), "[configurações] «Repor dados iniciais» em falta na área técnica");
+  await context.close();
+}
+
+// Minha Assinatura: desenhar na tela e carregar um ficheiro PNG (utilizador sem assinatura registada).
+async function profileSignature() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await login(page, "u-func-ops");
+  await page.goto(`${BASE}/meu-perfil?seccao=assinatura`, { waitUntil: "networkidle" });
+  check(!(await page.getByTestId("minha-assinatura").count()), "[perfil] utilizador sem assinatura já apresenta uma assinatura");
+  const canvas = page.getByTestId("signature-canvas");
+  const c = await canvas.boundingBox();
+  await page.mouse.move(c.x + 40, c.y + c.height / 2);
+  await page.mouse.down();
+  for (let i = 1; i <= 12; i++) await page.mouse.move(c.x + 40 + i * 25, c.y + c.height / 2 + (i % 2 ? -25 : 25), { steps: 3 });
+  await page.mouse.up();
+  await page.getByTestId("confirmar-desenho").click();
+  await page.getByTestId("minha-assinatura").waitFor({ timeout: 5000 }).catch(() => failures.push("[perfil] assinatura desenhada não ficou registada"));
+  // Substituir por um ficheiro carregado (PNG gerado no navegador).
+  await page.getByRole("button", { name: /Substituir/ }).click();
+  await page.getByRole("tab", { name: /Carregar Ficheiro/ }).click();
+  const png = await page.evaluate(() => {
+    const cv = document.createElement("canvas"); cv.width = 400; cv.height = 140;
+    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 400, 140);
+    g.strokeStyle = "#1a2b6d"; g.lineWidth = 4; g.beginPath(); g.moveTo(30, 100); g.bezierCurveTo(120, 10, 200, 130, 370, 40); g.stroke();
+    return cv.toDataURL("image/png").split(",")[1];
+  });
+  await page.getByTestId("signature-file").setInputFiles({ name: "assinatura.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await page.getByTestId("confirmar-carregamento").click();
+  await page.getByTestId("minha-assinatura").waitFor({ timeout: 5000 }).catch(() => failures.push("[perfil] assinatura carregada não ficou registada"));
+  check(await page.getByText(/Carregada em/).count(), "[perfil] origem «Carregada» não apresentada");
+  check(!errors.length, `[perfil] erros: ${errors.join(" | ")}`);
   await context.close();
 }
 
@@ -141,6 +177,7 @@ await run("portátil", { viewport: { width: 1280, height: 800 } }, ["u-pca"], MA
 await run("tablet", { ...devices["iPad (gen 7)"] }, ["u-chefe-rh"], MAIN);
 await run("mobile", { ...devices["iPhone 13"] }, ["u-pca", "u-func-ops"], MAIN);
 await identityAndNavigation();
+await profileSignature();
 await signatureFlow();
 await browser.close();
 
