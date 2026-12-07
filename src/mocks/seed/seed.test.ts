@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSeed, DEMO_USERS_DEF, SALARY_DOC_ID } from "./index";
+import { FIN_TECH_EMPLOYEE_ID, QUICK_ACCESS } from "@/config/roles";
 
 const NOW = new Date("2026-12-02T10:00:00Z");
 
@@ -8,7 +9,7 @@ describe("semente de dados de demonstração", () => {
 
   it("gera os volumes esperados", () => {
     expect(s.employees).toHaveLength(100);
-    expect(s.documents).toHaveLength(320);
+    expect(s.documents).toHaveLength(321);
     expect(s.processes).toHaveLength(80);
     expect(s.registries).toHaveLength(63);
     expect(s.contracts).toHaveLength(25);
@@ -124,5 +125,46 @@ describe("circuitos de referência", () => {
     const convs = new Map(d.conversations.map((c) => [c.id, c]));
     for (const m of d.messages) expect(convs.get(m.conversationId)?.participantIds).toContain(m.senderId);
     expect(d.calls.length).toBeGreaterThan(0);
+  });
+});
+
+describe("entrada rápida (cinco utilizadores)", () => {
+  const s = createSeed(new Date("2026-06-15T10:00:00Z"));
+  const emp = new Map(s.employees.map((e) => [e.id, e]));
+  const user = (id: string) => s.users.find((u) => u.id === id)!;
+
+  it("apresenta cinco utilizadores existentes, por ordem hierárquica", () => {
+    expect(QUICK_ACCESS.map((q) => q.userId)).toEqual(["u-pca", "u-secretariado", "u-adm-af", "u-chefe-fin", "u-func-fin"]);
+    expect(QUICK_ACCESS.map((q) => user(q.userId).roleId)).toEqual(["pca", "secretariado", "admin_af", "chefe_dep", "funcionario"]);
+    QUICK_ACCESS.forEach((q) => expect(user(q.userId).active).toBe(true));
+  });
+
+  it("o funcionário pertence ao Departamento de Contabilidade e Finanças e reporta à sua hierarquia", () => {
+    const e = emp.get(FIN_TECH_EMPLOYEE_ID)!;
+    expect(e.roleId).toBe("funcionario");
+    const unit = s.units.find((u) => u.id === e.unitId)!;
+    expect([unit.id, unit.parentId]).toContain("fin");
+    expect(emp.get(e.supervisorId!)!.supervisorId).toBe("emp-fin");
+    expect(emp.get("emp-fin")!.supervisorId).toBe("emp-adm-af");
+    expect(emp.get("emp-adm-af")!.supervisorId).toBe("emp-pca");
+  });
+
+  it("sem perfis duplicados e sem eliminar os restantes utilizadores", () => {
+    const empIds = s.users.map((u) => u.employeeId);
+    expect(new Set(empIds).size).toBe(empIds.length);
+    expect(s.users.length).toBeGreaterThan(QUICK_ACCESS.length);
+    for (const id of ["u-chefe-ops", "u-chefe-rh", "u-admin-sis", "u-adm-ao", "u-auditor", "u-func-ops"]) expect(s.users.some((u) => u.id === id)).toBe(true);
+    expect(s.employees).toHaveLength(100);
+  });
+
+  it("o Secretário mantém o registo oficial e a delegação de administração da plataforma", () => {
+    expect(user("u-secretariado").delegations).toEqual(["secretario_autorizado", "administracao_plataforma"]);
+  });
+
+  it("circuito do Departamento de Finanças: funcionário → chefe de departamento", () => {
+    const d = s.documents.find((x) => x.id === "doc-circuito-fin")!;
+    expect(d.authorId).toBe(FIN_TECH_EMPLOYEE_ID);
+    expect(s.approvals.some((a) => a.documentId === d.id && a.approverId === "emp-fin" && a.status === "pendente")).toBe(true);
+    expect(s.inbox.some((i) => i.entityId === d.id && i.recipientId === "emp-fin" && i.state === "a_tratar")).toBe(true);
   });
 });

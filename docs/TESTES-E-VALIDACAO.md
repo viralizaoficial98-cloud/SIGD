@@ -28,7 +28,7 @@ npm run validate
 
 | Ficheiro | Cobertura |
 | --- | --- |
-| `src/mocks/seed/seed.test.ts` | Volumes da semente, determinismo, integridade referencial, um item activo por destinatário na caixa de entrada, circuitos de referência A–E coerentes |
+| `src/mocks/seed/seed.test.ts` | Volumes da semente, determinismo, integridade referencial, um item activo por destinatário na caixa de entrada, circuitos de referência A–E coerentes, cinco utilizadores de entrada rápida (ordem, funcionário de Finanças, sem duplicados, restantes preservados) |
 | `src/lib/permissions/permissions.test.ts` | Âmbito por perfil, Apoio Técnico sem conteúdo confidencial, documentos salariais restritos, edição/eliminação, regras de rotas, desempenho só na hierarquia |
 | `src/lib/metrics/metrics.test.ts` | Taxa de cumprimento, KPIs executivos, contratos a vencer, carga de trabalho, produtividade individual |
 | `src/lib/utils/utils.test.ts` | Datas DD/MM/AAAA no fuso de Luanda, 24 horas, Kwanza, estados de prazo, normalização, CSV |
@@ -54,7 +54,7 @@ Outro endereço: `BASE_URL=http://localhost:3000 npm run test:e2e`. O script `sc
 
 | N.º | Cenário |
 | --- | --- |
-| 1 | Login com as 5 categorias e selecção secundária |
+| 1 | Login com exactamente cinco utilizadores, selecção directa, entrada de cada um na sua área de trabalho e os mesmos cinco em «Alternar utilizador» |
 | 2 | PCA sem acções de criação, registo ou configuração |
 | 3 | Rotas administrativas bloqueadas ao PCA (acesso directo) |
 | 4 | Abrir todos os documentos da caixa de entrada (sem ligações fictícias) |
@@ -65,8 +65,8 @@ Outro endereço: `BASE_URL=http://localhost:3000 npm run test:e2e`. O script `sc
 | 9–15 | Circuito chefe → administração → PCA, conversa contextual, pedido e resposta de esclarecimento, chamada (a chamar → em curso → terminada), aprovação e assinatura pelo PCA, documento bloqueado |
 | 16 | Permissões do Secretariado e da administração da plataforma (delegações) |
 | 17 | Menus, botões e rotas por perfil |
-| 18 | Responsividade (portátil, tablet e telemóvel, sem scroll horizontal) |
-| 19 | Tema claro e escuro |
+| 18 | Responsividade (portátil, tablet e telemóvel, sem scroll horizontal), incluindo o ecrã de entrada |
+| 19 | Tema claro e escuro, incluindo o ecrã de entrada |
 | 20 | Sem erros de consola, ligações quebradas ou texto proibido («SIGD», «demonstração», «protótipo», «simulação») |
 
 Requer o pacote `playwright` e o Chromium (`npx playwright install chromium`).

@@ -7,7 +7,7 @@
    para que o estado (registos, mensagens, assinaturas) se mantenha.
 
    Cenários (§16):
-    1 login com as 5 categorias            11 envio e resposta de mensagens
+    1 login com os 5 utilizadores          11 envio e resposta de mensagens
     2 PCA sem acções de criação/registo     12 ciclo de esclarecimento
     3 rotas administrativas bloqueadas      13 estados das chamadas
     4 abrir todos os documentos da caixa    14 PCA aprova e assina
@@ -43,7 +43,7 @@ const ROUTES = [
   "/configuracoes/utilizadores", "/configuracoes/perfis", "/configuracoes/permissoes", "/configuracoes/departamentos", "/configuracoes/workflows", "/configuracoes/modelos",
   "/documentos/doc-fluxo-a",
 ];
-const PROFILES = ["u-pca", "u-secretariado", "u-admin-sis", "u-adm-af", "u-chefe-rh", "u-func-ops"];
+const PROFILES = ["u-pca", "u-secretariado", "u-adm-af", "u-chefe-fin", "u-func-fin", "u-admin-sis", "u-chefe-rh", "u-func-ops"];
 
 const failures = [];
 const passed = [];
@@ -73,13 +73,17 @@ async function go(page, path) {
 /** Alterna o utilizador pela interface (mantém os dados em memória). */
 async function switchUser(page, label) {
   await page.getByTestId("alternar-utilizador").first().click();
-  await page.getByRole("button", { name: new RegExp(label) }).first().click();
+  const target = page.getByRole("button", { name: new RegExp(label) }).first();
+  const others = page.getByRole("button", { name: /Outros utilizadores/ });
+  if (!(await target.count()) && (await others.getAttribute("aria-expanded")) !== "true") await others.click();
+  await target.click();
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
   await page.waitForTimeout(500);
 }
+/** Ecrã «Acesso não autorizado» (identificado pelo componente, não pelo texto: há dados com essa expressão). */
 const denied = async (page) => {
-  await page.getByText(/Acesso não autorizado/i).first().waitFor({ timeout: 4_000 }).catch(() => {});
-  return /acesso-negado/.test(page.url()) || /Acesso não autorizado/i.test(await page.locator("main").innerText().catch(() => ""));
+  await page.getByTestId("acesso-negado").first().waitFor({ timeout: 4_000 }).catch(() => {});
+  return /acesso-negado/.test(page.url()) || (await page.getByTestId("acesso-negado").count()) > 0;
 };
 async function scenario(n, title, fn) {
   const before = failures.length;
@@ -89,24 +93,36 @@ async function scenario(n, title, fn) {
 }
 
 /* ------------------------------------------------------------- 1. Login */
-await scenario(1, "Login com as 5 categorias", async () => {
+const QUICK = ["u-pca", "u-secretariado", "u-adm-af", "u-chefe-fin", "u-func-fin"];
+await scenario(1, "Login com os cinco utilizadores e selecção directa", async () => {
   const { context, page, errors } = await open();
   await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
   check(await page.locator("img[src*='alfa5-logo']").count(), "[1] logótipo ausente no login");
-  const groups = page.locator("[data-group]");
-  check((await groups.count()) === 5, `[1] esperadas 5 categorias, encontradas ${await groups.count()}`);
-  for (const g of ["pca", "secretariado_gat", "executivo", "chefia", "tecnico"]) {
-    await page.locator(`[data-group='${g}']`).click();
-    check((await page.locator(`[data-group='${g}']`).getAttribute("aria-checked")) === "true", `[1] categoria ${g} sem estado seleccionado`);
-    if (g !== "pca") check(await page.locator("[data-user]").count() > 1, `[1] categoria ${g} sem selecção secundária de utilizadores`);
-  }
-  await page.locator("[data-group='chefia']").click();
-  await page.locator("[data-user='u-chefe-rh']").click();
-  await page.getByRole("button", { name: /Entrar/ }).click();
-  await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
-  check(await page.getByTestId("saudacao").waitFor({ timeout: 15_000 }).then(() => true, () => false), "[1] visão geral não apresentada após o login");
-  check(!errors.length, `[1] erros: ${errors.join(" | ")}`);
+  check(!(await page.locator("[data-group]").count()), "[1] selecção por categorias ainda presente");
+  const ids = await page.locator("[data-user]").evaluateAll((els) => els.map((e) => e.getAttribute("data-user")));
+  check(JSON.stringify(ids) === JSON.stringify(QUICK), `[1] utilizadores apresentados: ${ids.join(", ")}`);
+  for (const t of ["Presidente do Conselho de Administração (PCA)", "Secretário", "Administrador de Administração e Finanças", "Chefe do Departamento de Finanças", "Funcionário"]) check(await page.getByText(t, { exact: true }).count(), `[1] título «${t}» em falta`);
   await context.close();
+  // Cada um dos cinco entra directamente (selecção + Entrar) e chega à sua área de trabalho.
+  for (const id of QUICK) {
+    const c = await open();
+    await c.page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
+    await c.page.locator(`[data-user='${id}']`).click();
+    check((await c.page.locator(`[data-user='${id}']`).getAttribute("aria-checked")) === "true", `[1] ${id} sem estado seleccionado`);
+    await c.page.getByRole("button", { name: /^Entrar/ }).click();
+    await c.page.waitForURL(/\/dashboard/, { timeout: 15_000 });
+    check(await c.page.getByTestId("saudacao").waitFor({ timeout: 15_000 }).then(() => true, () => false), `[1] ${id}: visão geral não apresentada após o login`);
+    if (id === "u-pca") check(await c.page.getByTestId("painel-executivo").count(), "[1] PCA sem painel executivo");
+    if (id === "u-secretariado") check(await c.page.getByTestId("painel-secretariado").count(), "[1] Secretário sem painel do Secretariado");
+    // «Alternar utilizador» apresenta os mesmos cinco utilizadores em primeiro lugar.
+    await c.page.getByTestId("alternar-utilizador").first().click();
+    const sw = await c.page.getByTestId("utilizadores-principais").locator("[data-user]").evaluateAll((els) => els.map((e) => e.getAttribute("data-user")));
+    check(JSON.stringify(sw) === JSON.stringify(QUICK), `[1] alternar utilizador apresenta: ${sw.join(", ")}`);
+    await c.page.keyboard.press("Escape");
+    check(!c.errors.length, `[1] ${id} erros: ${c.errors.join(" | ")}`);
+    await c.context.close();
+  }
+  check(!errors.length, `[1] erros: ${errors.join(" | ")}`);
 });
 
 /* ------------------------------------------------------------- 2 e 3. PCA */
@@ -320,7 +336,7 @@ await scenario(9, "Circuito chefe → administração → PCA, conversa, esclare
   await page.keyboard.press("Escape");
 
   // Secretariado formaliza despacho e regista a resposta (fim do circuito).
-  await switchUser(page, "Secretária Executiva");
+  await switchUser(page, "Secretário Teresa");
   await go(page, "/despachos");
   const f = page.getByTestId("formalizar-despacho").first();
   if (check(await f.count(), "[9] nenhum despacho para formalizar no Secretariado")) {
@@ -354,8 +370,15 @@ await scenario(16, "Permissões do Secretariado e da administração da platafor
   const s = await open();
   await loginAs(s.page, "u-secretariado");
   await go(s.page, "/configuracoes/utilizadores");
-  check(await denied(s.page), "[16] Secretário autorizado acede à gestão de utilizadores");
+  check(!(await denied(s.page)), "[16] Secretário sem acesso à gestão de utilizadores (delegação de administração)");
+  await go(s.page, "/aprovacoes");
+  check(!(await s.page.getByRole("button", { name: /^Aprovar/ }).count()), "[16] Secretário com poderes de aprovação");
   await s.context.close();
+  const a = await open();
+  await loginAs(a.page, "u-sec-ass");
+  await go(a.page, "/configuracoes/utilizadores");
+  check(await denied(a.page), "[16] Assistente do Secretariado (sem delegação) acede à gestão de utilizadores");
+  await a.context.close();
 });
 
 /* ------------------------------------------------------------- 17, 18, 19 e 20 */
@@ -402,16 +425,37 @@ await scenario(17, "Menus, botões e rotas por perfil", async () => {
   await context.close();
 });
 
+/** Ecrã de entrada (sem sessão): sem scroll horizontal, tema aplicado, cinco utilizadores visíveis. */
+async function loginScreen(label, contextOpts, theme) {
+  const { context, page, errors } = await open(contextOpts.viewport, contextOpts);
+  if (theme) await context.addInitScript((t) => localStorage.setItem("theme", t), theme);
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(600);
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) errors.push("scroll horizontal");
+  if (theme && (await page.evaluate(() => document.documentElement.classList.contains("dark"))) !== (theme === "dark")) errors.push(`tema ${theme} não aplicado`);
+  if ((await page.locator("[data-user]:visible").count()) !== 5) errors.push("cinco utilizadores não visíveis");
+  const bad = (await page.locator("body").innerText()).match(FORBIDDEN);
+  if (bad) errors.push(`texto proibido: «${bad[0]}»`);
+  if (errors.length) failures.push(`[${label}] login: ${errors.slice(0, 3).join(" | ")}`);
+  await context.close();
+}
+
 const MAIN = ["/dashboard", "/caixa-de-entrada", "/documentos", "/protocolo-correspondencias", "/aprovacoes", "/processos", "/mensagens", "/organograma", "/documentos/doc-fluxo-a"];
 await scenario(18, "Responsividade (portátil, tablet e telemóvel)", async () => {
   await sweep("18-portátil", { viewport: { width: 1280, height: 800 } }, ["u-pca"], MAIN);
   await sweep("18-tablet", { ...devices["iPad (gen 7)"] }, ["u-secretariado"], MAIN);
   await sweep("18-telemóvel", { ...devices["iPhone 13"] }, ["u-pca", "u-chefe-ops"], MAIN);
+  await loginScreen("18-portátil", { viewport: { width: 1280, height: 800 } });
+  await loginScreen("18-tablet", { ...devices["iPad (gen 7)"] });
+  await loginScreen("18-telemóvel", { ...devices["iPhone 13"] });
 });
 
 await scenario(19, "Tema claro e escuro", async () => {
   await sweep("19-escuro", { viewport: { width: 1440, height: 900 } }, ["u-pca", "u-secretariado"], MAIN, "dark");
   await sweep("19-claro", { viewport: { width: 1440, height: 900 } }, ["u-chefe-rh"], MAIN, "light");
+  await loginScreen("19-escuro", { viewport: { width: 1440, height: 900 } }, "dark");
+  await loginScreen("19-claro", { viewport: { width: 1440, height: 900 } }, "light");
+  await loginScreen("19-escuro-telemóvel", { ...devices["iPhone 13"] }, "dark");
 });
 
 await scenario(20, "Sem erros de consola nem ligações quebradas", async () => {

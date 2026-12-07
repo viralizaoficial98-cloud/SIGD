@@ -79,3 +79,23 @@ function scopeOk(c: ReturnType<typeof ctx>, unitId: string) {
   const s = scopeUnitIds(c);
   return s === "all" || s.has(unitId);
 }
+
+describe("cinco utilizadores de entrada rápida", () => {
+  it("cada um acede à sua área de trabalho com as permissões existentes", () => {
+    for (const id of ["u-pca", "u-secretariado", "u-adm-af", "u-chefe-fin", "u-func-fin"]) expect(canAccessRoute(ctx(id), "/dashboard"), id).toBe(true);
+    expect(canAccessRoute(ctx("u-pca"), "/configuracoes")).toBe(false);
+    expect(can(ctx("u-pca"), "protocolo.registar")).toBe(false);
+    expect(canAccessRoute(ctx("u-secretariado"), "/configuracoes/utilizadores")).toBe(true);
+    expect(can(ctx("u-secretariado"), "protocolo.registar")).toBe(true);
+    expect(can(ctx("u-secretariado"), "aprovacoes.decidir")).toBe(false);
+    expect(can(ctx("u-adm-af"), "aprovacoes.decidir")).toBe(true);
+    expect(can(ctx("u-chefe-fin"), "esclarecimentos.responder")).toBe(true);
+    expect(can(ctx("u-func-fin"), "documentos.elaborar")).toBe(true);
+    expect(canAccessRoute(ctx("u-func-fin"), "/configuracoes")).toBe(false);
+  });
+
+  it("o circuito de Finanças é visível ao funcionário, ao chefe e à Administração AF", () => {
+    const d = data.documents.find((x) => x.id === "doc-circuito-fin")!;
+    for (const id of ["u-func-fin", "u-chefe-fin", "u-adm-af"]) expect(canViewDocument(ctx(id), d), id).toBe(true);
+  });
+});

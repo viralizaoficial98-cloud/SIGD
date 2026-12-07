@@ -4,6 +4,7 @@
    partir destes mesmos dados (nenhum valor está fixo na interface).
    ========================================================================== */
 import { DOCUMENT_TYPES } from "@/config/document-types";
+import { FIN_TECH_EMPLOYEE_ID } from "@/config/roles";
 import { getAdministrationOf, getDepartmentOf, getSubtreeIds } from "@/lib/org";
 import { createRng, validationCode, type Rng } from "@/lib/utils/random";
 import { ORGANIZATION_SEED } from "@/mocks/departments/organization";
@@ -53,7 +54,7 @@ export interface SeedData {
 
 export const DEMO_USERS_DEF: Omit<User, "lastAccess" | "email">[] = [
   { id: "u-pca", employeeId: "emp-pca", roleId: "pca", delegations: [], label: "Presidente do Conselho de Administração", description: "Decisões, despachos, aprovações finais e assinaturas.", active: true },
-  { id: "u-secretariado", employeeId: "emp-sec", roleId: "secretariado", delegations: ["secretario_autorizado"], label: "Secretária Executiva", description: "Registo oficial, protocolo, correspondências e formalização de despachos.", active: true },
+  { id: "u-secretariado", employeeId: "emp-sec", roleId: "secretariado", delegations: ["secretario_autorizado", "administracao_plataforma"], label: "Secretária Executiva", description: "Protocolo, correspondências, formalização de despachos e administração da plataforma.", active: true },
   { id: "u-sec-ass", employeeId: "emp-sec-ass", roleId: "secretariado", delegations: [], label: "Assistente Administrativa do Secretariado", description: "Consulta e apoio administrativo, sem registo oficial atribuído.", active: true },
   { id: "u-admin-sis", employeeId: "emp-ti", roleId: "apoio_tecnico", delegations: ["administracao_plataforma"], label: "Responsável de Tecnologias de Informação", description: "Administração da plataforma: utilizadores, permissões, fluxos e configurações.", active: true },
   { id: "u-auditor", employeeId: "emp-aud", roleId: "auditor", delegations: [], label: "Auditor Interno Chefe", description: "Consulta de histórico, conformidade e auditoria.", active: true },
@@ -69,6 +70,7 @@ export const DEMO_USERS_DEF: Omit<User, "lastAccess" | "email">[] = [
   { id: "u-chefe-cenf", employeeId: "emp-cenf", roleId: "chefe_dep", delegations: [], label: "Director do CENFORSEG", description: "Formação e certificação de pessoal de segurança.", active: true },
   { id: "u-chefe-sec", employeeId: "emp-cmp", roleId: "chefe_sec", delegations: [], label: "Chefe de Secção — Compras", description: "Procedimentos de compras e fornecedores.", active: true },
   { id: "u-func-ops", employeeId: "emp-min-tec", roleId: "funcionario", delegations: [], label: "Técnico Operativo — Área Mineira", description: "Requisições e relatórios operacionais.", active: true },
+  { id: "u-func-fin", employeeId: FIN_TECH_EMPLOYEE_ID, roleId: "funcionario", delegations: [], label: "Técnico Financeiro — Contabilidade e Finanças", description: "Elaboração de documentos financeiros e acompanhamento de processos.", active: true },
   { id: "u-func-com", employeeId: "emp-mkt-tec", roleId: "funcionario", delegations: [], label: "Técnica de Marketing e Vendas", description: "Propostas comerciais e marketing.", active: true },
 ];
 

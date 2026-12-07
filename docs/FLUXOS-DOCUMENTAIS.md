@@ -59,10 +59,11 @@ Cada passo gera histórico (no registo e no documento associado), item na caixa 
 | A. Concessão Mineira Norte | Registo `cor-fluxo-a` encaminhado ao Departamento Operativo; proposta do Chefe com parecer do Administrador AO a aguardar aprovação e assinatura do PCA | Entrar como PCA → Caixa de Entrada → «Proposta de reforço…» → Aprovar e Assinar; depois, como Secretária Executiva, formalizar o despacho e registar a resposta |
 | B. Entidade Reguladora | Concluído: entrada respondida, ofício assinado pelo PCA, despacho formalizado, saída expedida em resposta | Protocolo e Correspondências → registo `cor-fluxo-b` |
 | C. Reforço orçamental | PCA pediu esclarecimento ao Chefe de Finanças; documento em «Aguarda Esclarecimento» | Entrar como Chefe de Finanças → Caixa de Entrada → Responder Esclarecimento |
-| D. Formação CENFORSEG | Despacho do PCA a aguardar formalização | Entrar como Secretária Executiva → Caixa de Entrada ou Despachos → Formalizar |
+| D. Formação CENFORSEG | Despacho do PCA a aguardar formalização | Entrar como Secretário → Caixa de Entrada ou Despachos → Formalizar |
 | E1. Ronda nocturna | Técnico Operativo → Chefe do Departamento Operativo (aprovação pendente) | Entrar como Chefe — Operativo |
 | E2. Plano de acolhimento | Chefe de RH → Administradora AF, aprovado e assinado, sem intervenção do PCA | Documentos → «Plano de acolhimento…» |
 | E3. Proposta Centro Logístico | Técnica Comercial → Chefe Comercial → parecer jurídico pendente | Entrar como Chefe Comercial ou consultar o documento |
+| E4. Reconciliação bancária | Técnico Financeiro (Funcionário da entrada rápida) → Chefe do Departamento de Finanças, aprovação pendente | Entrar como Chefe do Departamento de Finanças → Caixa de Entrada |
 
 Os circuitos E não chegam ao PCA: a decisão cabe ao departamento ou ao pelouro.
 

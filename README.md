@@ -79,15 +79,17 @@ Publicação com PM2 (`ecosystem.config.cjs`, processo `alfa5-demo`) atrás do A
 
 ## Entrada e utilizadores de teste
 
-O ecrã de entrada apresenta cinco categorias (com ícone, descrição e selecção animada); as categorias com vários utilizadores mostram uma segunda selecção. Em **Alternar utilizador** (barra superior) é possível mudar de utilizador a qualquer momento, sem perder os dados em memória.
+O ecrã de entrada apresenta directamente **cinco utilizadores**, por ordem hierárquica: seleccionar um deles preenche o e-mail e **Entrar** abre a respectiva área de trabalho (duplo clique entra de imediato). A lista é definida em `QUICK_ACCESS` (`src/config/roles.ts`).
 
-| Categoria | Utilizadores |
-| --- | --- |
-| Presidente do Conselho de Administração | PCA |
-| Secretariado e Gabinete de Apoio Técnico | Secretária Executiva (**Secretário autorizado**) · Assistente Administrativa do Secretariado (sem registo) · Responsável de Tecnologias de Informação (**Administração da plataforma**) · Auditor Interno Chefe |
-| Administrador Executivo | Administradora AF · Administrador AO · Administrador Independente |
-| Chefe de Departamento | RH · Contabilidade e Finanças · Comercial · Operativo · Património · Transporte de Valores · CENFORSEG · Chefe de Secção — Compras |
-| Técnico / Funcionário | Técnico Operativo — Área Mineira · Técnica de Marketing e Vendas |
+| N.º | Utilizador | Pessoa (fictícia) |
+| --- | --- | --- |
+| 01 | Presidente do Conselho de Administração (PCA) | Augusto Manuel Fernandes |
+| 02 | Secretário — **Secretário autorizado** e **Administração da plataforma** | Teresa Kiala Domingos, Secretária Executiva |
+| 03 | Administrador de Administração e Finanças | Isabel Cristina Sambo |
+| 04 | Chefe do Departamento de Finanças | Manuel Kiluange Dias |
+| 05 | Funcionário | Carlos Santos Kussumua, Técnico Financeiro (Secção de Finanças) |
+
+Os cinco permitem percorrer um circuito completo, do nível operacional ao PCA, no Departamento de Contabilidade e Finanças. Os restantes utilizadores (outros administradores, chefes de departamento, GAT, auditoria e funcionários) **continuam a existir** e estão disponíveis em **Alternar utilizador → Outros utilizadores** (barra superior), que apresenta primeiro os mesmos cinco. A alternância mantém os dados em memória e limpa a conversa seleccionada do utilizador anterior.
 
 Os circuitos de referência (completo até ao PCA, concluído, esclarecimento, despacho por formalizar e circuitos departamentais) estão descritos em [docs/FLUXOS-DOCUMENTAIS.md](docs/FLUXOS-DOCUMENTAIS.md).
 
