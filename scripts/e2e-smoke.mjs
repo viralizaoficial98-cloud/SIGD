@@ -77,7 +77,10 @@ async function switchUser(page, label) {
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
   await page.waitForTimeout(500);
 }
-const denied = async (page) => /Acesso negado/i.test(await page.locator("main").innerText().catch(() => ""));
+const denied = async (page) => {
+  await page.getByText(/Acesso não autorizado/i).first().waitFor({ timeout: 4_000 }).catch(() => {});
+  return /acesso-negado/.test(page.url()) || /Acesso não autorizado/i.test(await page.locator("main").innerText().catch(() => ""));
+};
 async function scenario(n, title, fn) {
   const before = failures.length;
   try { await fn(); } catch (e) { failures.push(`[${n}] ${title}: excepção — ${e.message.split("\n")[0]}`); }
@@ -101,7 +104,7 @@ await scenario(1, "Login com as 5 categorias", async () => {
   await page.locator("[data-user='u-chefe-rh']").click();
   await page.getByRole("button", { name: /Entrar/ }).click();
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
-  check(await page.getByTestId("saudacao").count(), "[1] visão geral não apresentada após o login");
+  check(await page.getByTestId("saudacao").waitFor({ timeout: 15_000 }).then(() => true, () => false), "[1] visão geral não apresentada após o login");
   check(!errors.length, `[1] erros: ${errors.join(" | ")}`);
   await context.close();
 });
@@ -259,8 +262,10 @@ await scenario(9, "Circuito chefe → administração → PCA, conversa, esclare
   await switchUser(page, "Chefe de Departamento — Operativo");
   await page.getByTestId("abrir-mensagens").click();
   const p2 = page.getByTestId("painel-mensagens");
-  await p2.getByText(/Presidente|Confirme, por favor/).first().click().catch(() => {});
-  await p2.getByText("Confirme, por favor, o número de vigilantes propostos.").first().waitFor({ timeout: 5000 });
+  await p2.waitFor({ timeout: 5000 });
+  const convItem = p2.locator("[data-conversation]").filter({ hasText: /Confirme, por favor|Proposta de reforço/ }).first();
+  await convItem.click();
+  await p2.locator("text=Confirme, por favor, o número de vigilantes propostos. >> visible=true").first().waitFor({ timeout: 5000 });
   await p2.getByLabel("Mensagem").fill("Confirmo: 12 vigilantes e duas rondas nocturnas.");
   await p2.getByLabel("Mensagem").press("Enter");
 
@@ -338,7 +343,7 @@ await scenario(16, "Permissões do Secretariado e da administração da platafor
   await loginAs(page, "u-admin-sis");
   await go(page, "/configuracoes/utilizadores");
   check(!(await denied(page)), "[16] GAT sem acesso à gestão de utilizadores");
-  check(await page.getByRole("button", { name: /delegações/i }).count(), "[16] gestão de delegações ausente");
+  check(await page.getByTestId("gerir-delegacoes").count(), "[16] gestão de delegações ausente");
   await go(page, "/protocolo-correspondencias");
   check(!(await page.getByTestId("novo-registo").count()), "[16] administração da plataforma vê «Novo Registo»");
   await go(page, "/aprovacoes");
@@ -415,6 +420,12 @@ await scenario(20, "Sem erros de consola nem ligações quebradas", async () => 
     await page.goto(BASE + r, { waitUntil: "networkidle" });
     const links = await page.locator("main a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     links.forEach((l) => seen.add(l.split("#")[0]));
+  }
+  // Ligações internas: nenhuma pode conduzir a «não encontrado».
+  for (const l of seen) {
+    await page.goto(BASE + l, { waitUntil: "networkidle" });
+    const t = await page.locator("h1").first().innerText().catch(() => "");
+    check(!/não encontrad/i.test(t), `[20] ligação quebrada: ${l}`);
   }
   const list = [...seen].slice(0, 120);
   for (const href of list) {

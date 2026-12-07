@@ -67,7 +67,7 @@ export default function UtilizadoresPage() {
                 <p className="text-muted-foreground">Último acesso {formatRelative(u.lastAccess)}</p></div>
               <Badge tone={u.active ? "success" : "muted"} dot>{u.active ? "Activa" : "Inactiva"}</Badge>
               <div className="flex gap-1">
-                {managePerms && <Button size="sm" variant="outline" onClick={() => { setRoleFor(u); setNewRole(u.roleId); setDelegs(u.delegations); }}><UserCog /> Perfil</Button>}
+                {managePerms && <Button size="sm" variant="outline" data-testid="gerir-delegacoes" onClick={() => { setRoleFor(u); setNewRole(u.roleId); setDelegs(u.delegations); }}><UserCog /> Perfil e delegações</Button>}
                 {manageUsers && <Button size="sm" variant="ghost" disabled={me} onClick={() => setToggle(u)}><Power />{u.active ? "Desactivar" : "Activar"}</Button>}
               </div>
             </div>
