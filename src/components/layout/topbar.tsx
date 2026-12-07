@@ -58,7 +58,10 @@ export function Breadcrumbs() {
 
 export function ThemeSwitcher() {
   const { resolvedTheme, setTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  // O tema só é conhecido no navegador: evita diferenças entre o HTML do servidor e o cliente.
+  const [mounted, setMounted] = React.useState(false);
+  React.useEffect(() => setMounted(true), []);
+  const dark = mounted && resolvedTheme === "dark";
   return (
     <Tooltip content={dark ? "Tema claro" : "Tema escuro"}>
       <Button variant="ghost" size="icon" onClick={() => setTheme(dark ? "light" : "dark")} aria-label={dark ? "Activar tema claro" : "Activar tema escuro"}>

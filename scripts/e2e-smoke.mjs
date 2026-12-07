@@ -74,14 +74,16 @@ async function go(page, path) {
 async function switchUser(page, label) {
   await page.getByTestId("alternar-utilizador").first().click();
   const target = page.getByRole("button", { name: new RegExp(label) }).first();
-  if (!(await target.isVisible())) await page.getByRole("button", { name: /Outros utilizadores/ }).click();
+  const others = page.getByRole("button", { name: /Outros utilizadores/ });
+  if (!(await target.count()) && (await others.getAttribute("aria-expanded")) !== "true") await others.click();
   await target.click();
   await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
   await page.waitForTimeout(500);
 }
+/** Ecrã «Acesso não autorizado» (identificado pelo componente, não pelo texto: há dados com essa expressão). */
 const denied = async (page) => {
-  await page.getByText(/Acesso não autorizado/i).first().waitFor({ timeout: 4_000 }).catch(() => {});
-  return /acesso-negado/.test(page.url()) || /Acesso não autorizado/i.test(await page.locator("main").innerText().catch(() => ""));
+  await page.getByTestId("acesso-negado").first().waitFor({ timeout: 4_000 }).catch(() => {});
+  return /acesso-negado/.test(page.url()) || (await page.getByTestId("acesso-negado").count()) > 0;
 };
 async function scenario(n, title, fn) {
   const before = failures.length;
@@ -334,7 +336,7 @@ await scenario(9, "Circuito chefe → administração → PCA, conversa, esclare
   await page.keyboard.press("Escape");
 
   // Secretariado formaliza despacho e regista a resposta (fim do circuito).
-  await switchUser(page, "^Secretário");
+  await switchUser(page, "Secretário Teresa");
   await go(page, "/despachos");
   const f = page.getByTestId("formalizar-despacho").first();
   if (check(await f.count(), "[9] nenhum despacho para formalizar no Secretariado")) {

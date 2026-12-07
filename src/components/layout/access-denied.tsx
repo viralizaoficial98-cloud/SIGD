@@ -9,7 +9,7 @@ import { useCurrentUser } from "@/hooks/use-access";
 export function AccessDenied({ resource }: { resource?: string }) {
   const current = useCurrentUser();
   return (
-    <div className="grid min-h-[70vh] place-items-center px-4">
+    <div className="grid min-h-[70vh] place-items-center px-4" data-testid="acesso-negado">
       <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="max-w-md text-center">
         <div className="relative mx-auto mb-6 grid size-20 place-items-center">
           <span className="absolute inset-0 rounded-full bg-danger/10 animate-pulse-ring" />
