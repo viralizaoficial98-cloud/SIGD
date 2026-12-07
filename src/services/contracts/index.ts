@@ -5,9 +5,9 @@
    comunique com o backend (ver docs/INTEGRACAO-FUTURA-BACKEND.md).
    ========================================================================== */
 import type {
-  Announcement, ApprovalStatus, Attachment, Confidentiality, Contract, Correspondence, CorrespondenceDirection, Dispatch, Document,
-  DocumentTypeId, Employee, Meeting, NotificationType, Opinion, OrganizationalUnit, Priority, Process, Protocol, RoleId, Signature, SignaturePlacement, Task, TaskStatus, UserSignature,
-  Workflow, AppSettings, ArchiveFolder,
+  Announcement, ApprovalStatus, Attachment, Confidentiality, Contract, Dispatch, Document,
+  DocumentTypeId, Employee, Meeting, NotificationType, Opinion, OrganizationalUnit, Priority, Process, Registry, RegistryChannel, RegistryNature, RoleId, Signature, SignaturePlacement, Task, TaskStatus, UserSignature,
+  Workflow, AppSettings, ArchiveFolder, Delegation, DocumentTemplate, ActiveCall, ChatMessage, ClarificationRequest, Conversation,
 } from "@/types";
 
 export interface NewDocumentInput {
@@ -109,29 +109,74 @@ export interface ContractService {
   close(id: string, note: string): void;
 }
 
-export interface RegisterCorrespondenceInput {
-  direction: CorrespondenceDirection;
-  sender: string;
-  recipient: string;
+export interface RegisterInput {
+  nature: RegistryNature;
   subject: string;
   summary: string;
-  classification: DocumentTypeId;
+  sender: string;
+  recipient: string;
+  entity: string;
+  typeId: DocumentTypeId;
+  externalReference: string | null;
+  documentDate: string;
   priority: Priority;
   confidentiality: Confidentiality;
-  unitId: string;
-  responsibleId: string;
-  responseDeadline: string | null;
-  channel: Correspondence["channel"];
+  unitId: string | null;
+  responsibleId: string | null;
+  deadline: string | null;
+  notes: string;
+  channel: RegistryChannel;
+  mainFile: Attachment | null;
   attachments: Attachment[];
-  distribute: boolean;
+  /** Encaminhar de imediato ao departamento responsável (entradas). */
+  forward: boolean;
+  /** Documento existente a expedir (saídas). */
+  documentId?: string | null;
+  /** Registo de entrada a que esta saída responde. */
+  replyToId?: string | null;
+  processId?: string | null;
 }
 
-export interface CorrespondenceService {
-  register(input: RegisterCorrespondenceInput): { correspondence: Correspondence; protocol: Protocol | null; document: Document };
-  distribute(correspondenceId: string, unitId: string, responsibleId: string, note: string): void;
+export type RegistryAdminPatch = Partial<Pick<Registry, "subject" | "summary" | "sender" | "recipient" | "entity" | "externalReference" | "priority" | "deadline" | "notes" | "channel" | "typeId">>;
+
+/** Mensagens internas 1:1, com contexto documental. Uma conversa nunca aprova nem rejeita documentos. */
+export interface MessageService {
+  openConversation(withEmployeeId: string, context?: { documentId?: string | null; processId?: string | null }): Conversation;
+  send(conversationId: string, text: string, opts?: { replyToId?: string | null; attachments?: Attachment[]; documentId?: string | null }): ChatMessage;
+  markRead(conversationId: string): void;
+}
+
+/**
+ * Chamadas de voz e vídeo. Nesta fase a sinalização é local (no navegador) e não
+ * existe transmissão de áudio ou vídeo; a implementação futura substitui este
+ * serviço por um transporte WebRTC com servidor de sinalização, sem alterar a interface.
+ */
+export interface CallService {
+  start(conversationId: string, mode: "voz" | "video"): ActiveCall;
+  accept(callId: string): void;
+  decline(callId: string): void;
+  end(callId: string): void;
+  /** Termina chamadas sem resposta após o tempo limite. */
+  expire(callId: string): void;
+}
+
+/** Pedidos formais de esclarecimento sobre documentos. */
+export interface ClarificationService {
+  request(documentId: string, input: { responsibleId: string; question: string; deadline: string | null }): ClarificationRequest;
+  answer(id: string, answer: string): void;
+  cancel(id: string, reason: string): void;
+}
+
+/** Protocolo e Correspondências: entidade central única com histórico único. */
+export interface RegistryService {
+  register(input: RegisterInput): { registry: Registry; document: Document };
+  forward(id: string, unitId: string, responsibleId: string, note: string): void;
   confirmReceipt(id: string): void;
-  reply(id: string, text: string): Correspondence;
-  setStatus(id: string, status: Correspondence["status"]): void;
+  updateAdministrative(id: string, patch: RegistryAdminPatch): void;
+  markAwaitingResponse(id: string, note: string): void;
+  recordDispatch(id: string, note: string): void;
+  conclude(id: string, note: string): void;
+  archive(id: string): void;
 }
 
 export interface TaskService {
@@ -169,6 +214,9 @@ export interface NotificationService {
 export interface AdministrationService {
   toggleUserActive(userId: string): void;
   changeUserRole(userId: string, roleId: RoleId): void;
+  /** Delegações técnicas (Secretário autorizado, Administração da plataforma). */
+  setUserDelegations(userId: string, delegations: Delegation[]): void;
+  saveTemplate(template: DocumentTemplate): void;
   updateSettings(patch: Partial<AppSettings>): void;
   createFolder(name: string, parentPath: string): ArchiveFolder;
   logReport(name: string, format: "pdf" | "csv" | "impressao"): void;

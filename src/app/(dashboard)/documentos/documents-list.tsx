@@ -56,9 +56,9 @@ export function DocumentActionsMenu({ doc, align = "end" }: { doc: Document; ali
       <DropdownMenuContent align={align} onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem onSelect={() => router.push(`/documentos/${doc.id}`)}><Eye /> Abrir documento</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => { const on = services.documents.toggleFavorite(doc.id); toast.success(on ? "Adicionado aos favoritos" : "Removido dos favoritos"); }}><Star className={cn(fav && "fill-current text-[#d4a017]")} /> {fav ? "Remover dos favoritos" : "Adicionar aos favoritos"}</DropdownMenuItem>
-        {can(ctx, "criar") && <DropdownMenuItem onSelect={() => { const c = services.documents.duplicate(doc.id); toast.success("Documento duplicado como rascunho", { description: c.reference }); router.push(`/documentos/${c.id}`); }}><Copy /> Duplicar</DropdownMenuItem>}
+        {can(ctx, "documentos.elaborar") && <DropdownMenuItem onSelect={() => { const c = services.documents.duplicate(doc.id); toast.success("Documento duplicado como rascunho", { description: c.reference }); router.push(`/documentos/${c.id}`); }}><Copy /> Duplicar</DropdownMenuItem>}
         <DropdownMenuItem onSelect={() => { downloadDemoDocument({ reference: doc.reference, title: doc.title, unit: unit.get(doc.unitId)?.name ?? "", date: formatDate(doc.createdAt), contentHtml: doc.content }); services.documents.registerAccess(doc.id, "download"); toast.success("Descarga iniciada"); }}><Download /> Descarregar cópia</DropdownMenuItem>
-        {can(ctx, "arquivar") && !["arquivado", "rascunho"].includes(doc.status) && (
+        {can(ctx, "arquivo.administrar") && !["arquivado", "rascunho"].includes(doc.status) && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => { services.documents.archive(doc.id); toast.success("Documento arquivado", { description: doc.reference }); }}><Archive /> Arquivar</DropdownMenuItem>
@@ -169,8 +169,8 @@ export function DocumentsList({ mode = "todos" }: { mode?: "todos" | "favoritos"
         description={mode === "favoritos" ? "Documentos que marcou para acesso rápido." : mode === "meus" ? "Documentos que criou, enviou, recebeu ou marcou como favoritos." : `${all.length} documentos a que tem acesso.`}
         actions={
           <>
-            {can(ctx, "exportar") && <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar CSV</Button>}
-            {can(ctx, "criar") && <Button asChild><Link href="/documentos/novo"><FilePlus2 /> Novo documento</Link></Button>}
+            {can(ctx, "relatorios.consultar") && <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar CSV</Button>}
+            {can(ctx, "documentos.elaborar") && <Button asChild><Link href="/documentos/novo"><FilePlus2 /> Novo documento</Link></Button>}
           </>
         }
       />

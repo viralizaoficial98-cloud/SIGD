@@ -59,8 +59,8 @@ export function EmployeesView() {
   return (
     <div className="space-y-4">
       <PageHeader eyebrow="Estrutura" title="Funcionários" description="Colaboradores, cargos e afectação orgânica." actions={<>
-        {can(ctx, "exportar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((e) => ({ Número: e.number, Nome: e.name, Cargo: e.position, Unidade: unitById.get(e.unitId)?.name, Perfil: ROLES[e.roleId].name, Situação: EMPLOYEE_STATUS[e.status].label, Admissão: formatDate(e.admissionDate) })), "funcionarios"); toast.success("Listagem exportada (CSV)"); }}><FileDown /> Exportar</Button>}
-        {can(ctx, "gerir_utilizadores") || can(ctx, "configurar_departamentos") ? <Button onClick={() => setOpen(true)}><Plus /> Registar funcionário</Button> : null}
+        {can(ctx, "relatorios.consultar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((e) => ({ Número: e.number, Nome: e.name, Cargo: e.position, Unidade: unitById.get(e.unitId)?.name, Perfil: ROLES[e.roleId].name, Situação: EMPLOYEE_STATUS[e.status].label, Admissão: formatDate(e.admissionDate) })), "funcionarios"); toast.success("Listagem exportada (CSV)"); }}><FileDown /> Exportar</Button>}
+        {can(ctx, "funcionarios.cadastrar") ? <Button onClick={() => setOpen(true)}><Plus /> Registar funcionário</Button> : null}
       </>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Total de colaboradores" value={employees.length} icon={<Users />} />

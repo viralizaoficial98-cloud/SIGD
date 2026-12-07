@@ -42,7 +42,7 @@ export default function FuncionarioPage() {
   const myDocs = visibleDocs.filter((d) => d.responsibleId === e.id || d.authorId === e.id);
   const myTasks = tasks.filter((t) => t.assigneeId === e.id);
   const canSeeTasks = !!perf;
-  const manage = can(ctx, "gerir_utilizadores") || can(ctx, "configurar_departamentos");
+  const manage = can(ctx, "funcionarios.cadastrar");
   const st = EMPLOYEE_STATUS[e.status];
 
   return (

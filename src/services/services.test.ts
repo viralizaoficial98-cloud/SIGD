@@ -59,7 +59,7 @@ describe("serviços simulados (estado em memória)", () => {
   });
 
   it("processo avança etapa a etapa até à conclusão", () => {
-    as("u-pca");
+    as("u-chefe-rh");
     const wf = getData().workflows.find((w) => w.active)!;
     const p = services.processes.create({ workflowId: wf.id, subject: "Processo de teste", originUnitId: "rh", priority: "normal", confidentiality: 2, deadline: null, documentIds: [], estimatedValue: null, note: "" });
     expect(p.status).not.toBe("concluido");
@@ -71,20 +71,22 @@ describe("serviços simulados (estado em memória)", () => {
     expect(["concluido", "arquivado"]).toContain(getData().processes.find((x) => x.id === p.id)!.status);
   });
 
-  it("registo de correspondência gera protocolo e documento", () => {
+  it("registo de correspondência gera um único registo com documento associado", () => {
     as("u-secretariado");
-    const before = getData().protocols.length;
-    const r = services.correspondence.register({
-      direction: "recebida", sender: "Entidade Fictícia, Lda.", recipient: "ALFA 5, S.A.", subject: "Pedido de informação", summary: "Teste", channel: "Correio físico",
-      classification: "oficio", unitId: "rh", responsibleId: "emp-rh", priority: "normal", confidentiality: 1, responseDeadline: null, attachments: [], distribute: true,
+    const before = getData().registries.length;
+    const r = services.registry.register({
+      nature: "correspondencia_recebida", sender: "Entidade Fictícia, Lda.", recipient: "ALFA 5, S.A.", entity: "Entidade Fictícia, Lda.", subject: "Pedido de informação", summary: "Teste",
+      channel: "Correio físico", typeId: "oficio", externalReference: null, documentDate: new Date().toISOString(), unitId: "rh", responsibleId: "emp-rh", priority: "normal",
+      confidentiality: 1, deadline: null, notes: "", mainFile: null, attachments: [], forward: true,
     });
-    expect(r.protocol).not.toBeNull();
-    expect(getData().protocols.length).toBe(before + 1);
-    expect(r.document.reference).toBeTruthy();
+    expect(r.registry.protocolNumber).toMatch(/^PROTO\/ENT\//);
+    expect(getData().registries.length).toBe(before + 1);
+    expect(r.document.registryId).toBe(r.registry.id);
+    expect(r.registry.status).toBe("em_tratamento");
   });
 
   it("não permite mover uma unidade para dentro de si própria", () => {
-    as("u-pca");
+    as("u-admin-sis");
     const child = getData().units.find((u) => u.parentId === "rh")!;
     expect(() => services.departments.move("rh", child.id)).toThrow();
   });

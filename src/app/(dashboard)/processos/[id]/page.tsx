@@ -86,7 +86,7 @@ function ProcessDetail({ p }: { p: Process }) {
           {canAct && p.status !== "devolvido" && primary && <Button onClick={() => setDlg("avancar")}>{primary.icon}{primary.label}</Button>}
           {canAct && p.status !== "devolvido" && step?.kind === "aprovacao" && <Button variant="outline" onClick={() => setDlg("obs")}><PenLine /> Aprovar c/ observações</Button>}
           {canAct && p.status !== "devolvido" && p.currentStepIndex > 0 && <Button variant="outline" onClick={() => setDlg("devolver")}><CornerUpLeft /> Devolver</Button>}
-          {canAct && p.status !== "devolvido" && step?.kind === "aprovacao" && can(ctx, "rejeitar") && <Button variant="destructive-outline" onClick={() => setDlg("rejeitar")}><XCircle /> Rejeitar</Button>}
+          {canAct && p.status !== "devolvido" && step?.kind === "aprovacao" && can(ctx, "aprovacoes.decidir") && <Button variant="destructive-outline" onClick={() => setDlg("rejeitar")}><XCircle /> Rejeitar</Button>}
           {p.status === "devolvido" && (isCreator || canAct) && <Button onClick={() => setDlg("reenviar")}><RotateCcw /> Corrigir e reenviar</Button>}
           {wf && <Button variant="outline" asChild><Link href={`/processos/workflows?id=${wf.id}`}><Workflow /> Ver fluxo</Link></Button>}
         </div>
@@ -176,7 +176,7 @@ function ProcessDetail({ p }: { p: Process }) {
                   <div key={id} className="flex items-center gap-3 rounded-lg border border-dashed border-border px-3 py-2.5 text-[13px] text-muted-foreground"><FileText className="size-5" />{d.reference} — conteúdo restrito ao seu perfil</div>
                 );
               })}
-              {can(ctx, "criar") && isProcActive(p) && <Button variant="outline" asChild className="mt-2"><Link href={`/documentos/novo?processo=${p.id}`}><FileText /> Criar documento no processo</Link></Button>}
+              {can(ctx, "processos.iniciar") && isProcActive(p) && <Button variant="outline" asChild className="mt-2"><Link href={`/documentos/novo?processo=${p.id}`}><FileText /> Criar documento no processo</Link></Button>}
             </TabsContent>
             <TabsContent value="decisoes" className="p-4">
               {p.decisions.length === 0 ? <p className="text-[13px] text-muted-foreground">Sem decisões registadas.</p> : (

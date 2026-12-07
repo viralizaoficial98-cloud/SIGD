@@ -11,6 +11,7 @@ import {
   CheckSquare, CircleDot, CircleStop, Copy, GitFork, Lock, MessageSquareText, PenLine, Play, Plus, Save, Split, Trash2, Undo2, Wrench, Workflow as WfIcon, ArrowRightLeft,
 } from "lucide-react";
 import { useTheme } from "next-themes";
+import { can } from "@/lib/permissions";
 import { PageHeader } from "@/components/common/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -79,7 +80,7 @@ export function WorkflowStudio() {
   const [newOpen, setNewOpen] = React.useState(false);
   const [name, setName] = React.useState("");
   const [type, setType] = React.useState("");
-  const editable = !!ctx && (ctx.role.permissions.includes("configurar_departamentos") || ctx.role.id === "pca");
+  const editable = !!ctx && can(ctx, "fluxos.configurar");
   const wf = workflows.find((w) => w.id === selectedId) ?? workflows[0];
 
   return (

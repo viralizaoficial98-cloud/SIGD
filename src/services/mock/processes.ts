@@ -3,7 +3,7 @@ import { uid } from "@/lib/utils/random";
 import { getData, mutate, type DataState } from "@/stores/data-store";
 import type { NewProcessInput, ProcessService, WorkflowService } from "@/services/contracts";
 import type { Process, ProcessStatus, ProcessStep, Workflow, WorkflowStep } from "@/types";
-import { closeInbox, currentActor, employeeName, headOf, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
+import { assertCan, closeInbox, currentActor, employeeName, headOf, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
 
 const DAY = 86_400_000;
 
@@ -76,6 +76,7 @@ function activate(d: DataState, p: Process, index: number, actorId: string) {
 
 export class MockProcessService implements ProcessService {
   create(input: NewProcessInput): Process {
+    assertCan("processos.iniciar", "O seu perfil não permite iniciar processos.");
     const { employee } = currentActor();
     let id = "";
     mutate((d) => {
@@ -238,6 +239,7 @@ export class MockProcessService implements ProcessService {
   }
 
   archive(id: string) {
+    assertCan(["processos.administrar", "arquivo.administrar"], "O arquivo de processos é efectuado pelo Secretariado.");
     const { employee } = currentActor();
     mutate((d) => {
       const p = requireProcess(d, id);
@@ -265,6 +267,7 @@ export class MockProcessService implements ProcessService {
 
 export class MockWorkflowService implements WorkflowService {
   save(workflow: Workflow) {
+    assertCan("fluxos.configurar", "Apenas a administração da plataforma configura fluxos.");
     mutate((d) => {
       const i = d.workflows.findIndex((w) => w.id === workflow.id);
       const [maj, min] = workflow.version.split(".").map(Number);
@@ -276,6 +279,7 @@ export class MockWorkflowService implements WorkflowService {
   }
 
   create(name: string, processType: string): Workflow {
+    assertCan("fluxos.configurar", "Apenas a administração da plataforma configura fluxos.");
     const id = uid("wf");
     const wf: Workflow = {
       id, name, processType, description: "Novo circuito de demonstração.", unitIds: [], active: true, version: "0.1", updatedAt: nowIso(), provisional: true,
@@ -297,6 +301,7 @@ export class MockWorkflowService implements WorkflowService {
   }
 
   toggleActive(id: string) {
+    assertCan("fluxos.configurar", "Apenas a administração da plataforma configura fluxos.");
     mutate((d) => {
       const w = d.workflows.find((x) => x.id === id);
       if (w) w.active = !w.active;

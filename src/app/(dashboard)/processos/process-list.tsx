@@ -87,9 +87,9 @@ export function ProcessList() {
       <PageHeader eyebrow="Processos e actividades" title="Processos" description="Tramitação electrónica com circuitos de aprovação e acompanhamento de prazos por etapa."
         actions={
           <>
-            {can(ctx, "exportar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((p) => ({ Referência: p.reference, Assunto: p.subject, Tipo: p.type, Estado: PROCESS_STATUS[p.status].label, Etapa: p.steps[p.currentStepIndex]?.name, Responsável: employee.get(p.currentResponsibleId)?.name, Prazo: formatDate(p.deadline) })), "processos"); toast.success("Processos exportados"); }}><FileDown /> Exportar</Button>}
+            {can(ctx, "relatorios.consultar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((p) => ({ Referência: p.reference, Assunto: p.subject, Tipo: p.type, Estado: PROCESS_STATUS[p.status].label, Etapa: p.steps[p.currentStepIndex]?.name, Responsável: employee.get(p.currentResponsibleId)?.name, Prazo: formatDate(p.deadline) })), "processos"); toast.success("Processos exportados"); }}><FileDown /> Exportar</Button>}
             <Button variant="outline" asChild><Link href="/processos/workflows"><Workflow /> Fluxos</Link></Button>
-            {can(ctx, "criar") && <Button asChild><Link href="/processos/novo"><FolderPlus /> Novo processo</Link></Button>}
+            {can(ctx, "processos.iniciar") && <Button asChild><Link href="/processos/novo"><FolderPlus /> Novo processo</Link></Button>}
           </>
         } />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

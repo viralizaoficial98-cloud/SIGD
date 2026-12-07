@@ -77,7 +77,7 @@ export function ApprovalsView() {
       </Card>
 
       {tab === "pendentes" && toSign.length > 0 && (
-        <Card className="border-violet-200 p-4 dark:border-violet-900" data-testid="aguardam-assinatura">
+        <Card id="assinaturas" className="scroll-mt-24 border-violet-200 p-4 dark:border-violet-900" data-testid="aguardam-assinatura">
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><FileSignature className="size-4 text-violet-600" /> Aguardam a sua assinatura <Badge tone="purple">{toSign.length}</Badge></p>
           <ul className="divide-y divide-border">
             {toSign.map((d) => (

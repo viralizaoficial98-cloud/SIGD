@@ -34,7 +34,7 @@ export default function ProdutividadePage() {
   const tasks = useData((s) => s.tasks);
   const employees = useData((s) => s.employees);
   const units = useData((s) => s.units);
-  const correspondences = useData((s) => s.correspondences);
+  const registries = useData((s) => s.registries);
   const [dep, setDep] = React.useState("");
 
   const scope = scopeUnitIds(ctx);
@@ -51,7 +51,7 @@ export default function ProdutividadePage() {
 
   const workload = workloadByDepartment(sDocs, sProcs, sTasks, units).filter((w) => w.documentos + w.processos + w.tarefas > 0).slice(0, 12);
   const efficiency = efficiencyByAdministration(sDocs, sProcs, units).filter((x) => x.documentos > 0);
-  const monthly = monthlyDocumentSeries(sDocs, correspondences, 12);
+  const monthly = monthlyDocumentSeries(sDocs, registries, 12);
   const avg = (k: keyof EmployeeProductivity) => (rows.length ? rows.reduce((a, r) => a + Number(r[k]), 0) / rows.length : 0);
   const deptOptions = units.filter((u) => (u.kind === "departamento" || u.kind === "administracao") && inScope(u.id)).map((u) => ({ value: u.id, label: u.name }));
 
@@ -77,7 +77,7 @@ export default function ProdutividadePage() {
     <div className="space-y-4">
       <PageHeader eyebrow="Gestão e controlo" title="Produtividade e eficiência" description="Indicadores de apoio à gestão no âmbito hierárquico do seu perfil." actions={<>
         <FilterSelect label="Unidade" value={dep} onChange={setDep} options={deptOptions} />
-        {can(ctx, "exportar") && <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button>}
+        {can(ctx, "relatorios.consultar") && <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button>}
       </>} />
       <div className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-soft/40 p-3.5 text-[13px]">
         <Info className="mt-0.5 size-4 shrink-0 text-[#b45309] dark:text-warning" />

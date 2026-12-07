@@ -36,7 +36,7 @@ export default function ComunicacaoPage() {
   const [type, setType] = React.useState("");
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);
-  const canPublish = !["funcionario", "auditor", "admin_sistema"].includes(ctx.role.id);
+  const canPublish = !["funcionario", "auditor", "apoio_tecnico"].includes(ctx.role.id);
 
   const audienceSize = React.useCallback((a: Announcement) => {
     if (a.audience.kind === "empresa") return employees.length;

@@ -35,7 +35,7 @@ export function MeetingsView() {
   const [kind, setKind] = React.useState("");
   const [open, setOpen] = React.useState(sp.get("nova") === "1");
   const now = new Date();
-  const canCreate = !["funcionario", "auditor", "admin_sistema"].includes(ctx.role.id);
+  const canCreate = !["funcionario", "auditor", "apoio_tecnico"].includes(ctx.role.id);
 
   const list = meetings
     .filter((m) => tab === "todas" || (tab === "proximas" ? new Date(m.endDate) >= now && m.status !== "cancelada" : new Date(m.endDate) < now || ["realizada", "acta_em_aprovacao", "acta_publicada"].includes(m.status)))

@@ -266,7 +266,7 @@ export function UnitPanel({ unitId, onClose, onSelect }: { unitId: string; onClo
           <Button size="sm" variant="outline" asChild><Link href={`/departamentos/${u.id}`}><Building2 /> Ficha da unidade</Link></Button>
           <Button size="sm" variant="outline" asChild><Link href={`/documentos?departamento=${u.id}`}><FileText /> Documentos</Link></Button>
           <Button size="sm" variant="outline" asChild><Link href={`/processos?departamento=${u.id}`}><FolderKanban /> Processos</Link></Button>
-          {can(ctx, "configurar_departamentos") && <Button size="sm" asChild><Link href={`/configuracoes/departamentos?id=${u.id}`}><PenLine /> Editar</Link></Button>}
+          {can(ctx, "departamentos.administrar") && <Button size="sm" asChild><Link href={`/configuracoes/departamentos?id=${u.id}`}><PenLine /> Editar</Link></Button>}
         </div>
       </div>
     </Card>

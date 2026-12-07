@@ -9,7 +9,7 @@ import { uid, validationCode } from "@/lib/utils/random";
 import { getData, mutate } from "@/stores/data-store";
 import type { ApproveAndSignInput, SignatureService } from "@/services/contracts";
 import type { Signature, UserSignature } from "@/types";
-import { closeInbox, currentActor, employeeName, historyEntry, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
+import { assertCan, closeInbox, currentActor, employeeName, historyEntry, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
 
 const MAX_SIGNATURE_BYTES = 1_500_000;
 
@@ -43,6 +43,7 @@ export class MockSignatureService implements SignatureService {
   }
 
   setFlow(documentId: string, steps: { label: string; signerId: string }[]) {
+    assertCan(["documentos.elaborar", "documentos.registar"], "O seu perfil não permite definir signatários.");
     const { employee } = currentActor();
     if (!steps.length) throw new SignatureError("Indique pelo menos um signatário.");
     mutate((d) => {
@@ -62,6 +63,7 @@ export class MockSignatureService implements SignatureService {
   }
 
   approveAndSign(documentId: string, input: ApproveAndSignInput): Signature {
+    assertCan("assinaturas.aplicar", "O seu perfil não permite assinar documentos.");
     const { employee } = currentActor();
     if (!input.confirmed) throw new SignatureError("Confirme expressamente a assinatura antes de continuar.");
     if (input.signatureOwnerId !== employee.id) throw new SignatureError("Não é permitido utilizar a assinatura de outro utilizador.");
@@ -71,6 +73,7 @@ export class MockSignatureService implements SignatureService {
       if (!own) throw new SignatureError("Registe primeiro a sua assinatura.");
       const doc = d.documents.find((x) => x.id === documentId);
       if (!doc) throw new SignatureError("Documento inexistente.");
+      if (doc.status === "aguarda_esclarecimento") throw new SignatureError("O documento aguarda esclarecimento: a assinatura fica suspensa até à resposta.");
       if (!canSignNow(doc, employee.id, d.approvals)) throw new SignatureError("Não é o signatário desta etapa.");
       const now = nowIso();
       const label = `${doc.reference} — ${doc.title}`;

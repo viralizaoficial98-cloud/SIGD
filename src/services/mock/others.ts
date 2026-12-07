@@ -1,17 +1,18 @@
-import { ROLES } from "@/config/roles";
+import { DELEGATION_UNITS, DELEGATIONS, ROLES } from "@/config/roles";
 import { getDepartmentOf, getSubtreeIds } from "@/lib/org";
 import { uid, validationCode } from "@/lib/utils/random";
 import { getData, mutate } from "@/stores/data-store";
 import type {
-  AdministrationService, CommunicationService, ContractService, CorrespondenceService, DepartmentService, EmployeeService, MeetingService,
-  NotificationService, RegisterCorrespondenceInput, TaskService,
+  AdministrationService, CommunicationService, ContractService, DepartmentService, EmployeeService, MeetingService,
+  NotificationService, TaskService,
 } from "@/services/contracts";
-import type { Announcement, ArchiveFolder, Contract, Correspondence, Document, Employee, Meeting, OrganizationalUnit, Protocol, Task, TaskStatus } from "@/types";
-import { closeInbox, currentActor, documentReference, employeeName, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
+import type { Announcement, ArchiveFolder, Contract, Delegation, DocumentTemplate, Employee, Meeting, OrganizationalUnit, Task, TaskStatus } from "@/types";
+import { assertCan, currentActor, employeeName, historyEntry, nextReference, nowIso, pushAudit, pushNotification } from "./effects";
 
 /* ---------------- Estrutura organizacional ---------------- */
 export class MockDepartmentService implements DepartmentService {
   create(input: Parameters<DepartmentService["create"]>[0]): OrganizationalUnit {
+    assertCan("departamentos.administrar", "Apenas a administração da plataforma gere a estrutura organizacional.");
     const id = uid("un");
     const unit: OrganizationalUnit = { ...input, id, active: true, order: 999 };
     mutate((d) => {
@@ -21,6 +22,7 @@ export class MockDepartmentService implements DepartmentService {
     return unit;
   }
   update(id: string, patch: Parameters<DepartmentService["update"]>[1]) {
+    assertCan("departamentos.administrar", "Apenas a administração da plataforma gere a estrutura organizacional.");
     mutate((d) => {
       const u = d.units.find((x) => x.id === id);
       if (u) Object.assign(u, patch);
@@ -28,6 +30,7 @@ export class MockDepartmentService implements DepartmentService {
     });
   }
   setHead(id: string, employeeId: string | null) {
+    assertCan("departamentos.administrar", "Apenas a administração da plataforma gere a estrutura organizacional.");
     mutate((d) => {
       const u = d.units.find((x) => x.id === id);
       if (!u) return;
@@ -36,6 +39,7 @@ export class MockDepartmentService implements DepartmentService {
     });
   }
   move(id: string, newParentId: string) {
+    assertCan("departamentos.administrar", "Apenas a administração da plataforma gere a estrutura organizacional.");
     mutate((d) => {
       const u = d.units.find((x) => x.id === id);
       if (!u || id === newParentId) return;
@@ -45,6 +49,7 @@ export class MockDepartmentService implements DepartmentService {
     });
   }
   toggleActive(id: string) {
+    assertCan("departamentos.administrar", "Apenas a administração da plataforma gere a estrutura organizacional.");
     mutate((d) => {
       const u = d.units.find((x) => x.id === id);
       if (!u) return;
@@ -57,6 +62,7 @@ export class MockDepartmentService implements DepartmentService {
 /* ---------------- Funcionários ---------------- */
 export class MockEmployeeService implements EmployeeService {
   create(input: Parameters<EmployeeService["create"]>[0]): Employee {
+    assertCan("funcionarios.cadastrar", "O seu perfil não permite cadastrar funcionários.");
     let e!: Employee;
     mutate((d) => {
       const n = d.employees.length + 1;
@@ -77,6 +83,7 @@ export class MockEmployeeService implements EmployeeService {
     return e;
   }
   update(id: string, patch: Parameters<EmployeeService["update"]>[1]) {
+    assertCan("funcionarios.cadastrar", "O seu perfil não permite alterar dados de funcionários.");
     mutate((d) => {
       const e = d.employees.find((x) => x.id === id);
       if (e) Object.assign(e, patch);
@@ -84,6 +91,7 @@ export class MockEmployeeService implements EmployeeService {
     });
   }
   addPosition(title: string) {
+    assertCan("funcionarios.cadastrar", "O seu perfil não permite criar cargos.");
     mutate((d) => {
       if (!d.positions.includes(title)) d.positions.push(title);
       d.settings.positions = d.positions;
@@ -100,6 +108,7 @@ function requireContract(id: string, d = getData()) {
 
 export class MockContractService implements ContractService {
   register(input: Parameters<ContractService["register"]>[0]): Contract {
+    assertCan(["documentos.elaborar", "documentos.registar"], "O seu perfil não permite registar contratos.");
     const { employee } = currentActor();
     let c!: Contract;
     mutate((d) => {
@@ -130,6 +139,7 @@ export class MockContractService implements ContractService {
     });
   }
   approve(id: string) {
+    assertCan("aprovacoes.decidir", "O seu perfil não permite aprovar contratos.");
     const { employee } = currentActor();
     mutate((d) => {
       const c = requireContract(id, d);
@@ -140,6 +150,7 @@ export class MockContractService implements ContractService {
     });
   }
   sign(id: string) {
+    assertCan("assinaturas.aplicar", "O seu perfil não permite assinar contratos.");
     const { employee } = currentActor();
     mutate((d) => {
       const c = requireContract(id, d);
@@ -171,145 +182,6 @@ export class MockContractService implements ContractService {
 }
 
 /* ---------------- Correspondência e protocolo ---------------- */
-export class MockCorrespondenceService implements CorrespondenceService {
-  register(input: RegisterCorrespondenceInput) {
-    const { employee } = currentActor();
-    let result!: { correspondence: Correspondence; protocol: Protocol | null; document: Document };
-    mutate((d) => {
-      const now = nowIso();
-      const cid = uid("cor");
-      const docId = uid("doc");
-      let protocol: Protocol | null = null;
-      if (input.direction !== "interna") {
-        protocol = {
-          id: uid("pro"),
-          number: nextReference(d, input.direction === "recebida" ? "PROTO/ENT" : "PROTO/SAI"),
-          direction: input.direction === "recebida" ? "entrada" : "saida",
-          sender: input.sender, recipient: input.recipient, subject: input.subject, classification: input.classification,
-          registeredAt: now, registeredById: employee.id, priority: input.priority, distributed: input.distribute,
-          distributedToUnitId: input.distribute ? input.unitId : null, correspondenceId: cid, documentId: docId,
-          attachmentName: input.attachments[0]?.name ?? null, pages: 1 + input.attachments.length, validationCode: validationCode(),
-        };
-        d.protocols.unshift(protocol);
-      }
-      const reference = input.direction === "interna" ? documentReference(d, input.unitId, "memorando") : nextReference(d, input.direction === "recebida" ? "COR/ENT" : "COR/SAI");
-      const responsible = input.distribute ? input.responsibleId : employee.id;
-      const c: Correspondence = {
-        id: cid, reference, direction: input.direction, sender: input.sender, recipient: input.recipient, subject: input.subject, summary: input.summary,
-        date: now, channel: input.channel, attachments: input.attachments, responseDeadline: input.responseDeadline, responsibleId: responsible,
-        unitId: input.unitId, status: "pendente", priority: input.priority, confidentiality: input.confidentiality, receiptConfirmed: false,
-        protocolId: protocol?.id ?? null, documentId: docId,
-        history: [historyEntry(employee.id, "criacao", "Correspondência registada", protocol ? `Protocolo ${protocol.number}` : "Registo interno")],
-      };
-      const doc: Document = {
-        id: docId, reference: protocol?.number.replace("PROTO", "DOC") ?? reference, title: input.subject, subject: input.subject, description: input.summary,
-        typeId: input.classification, category: "Administrativo", keywords: ["correspondência", input.direction], unitId: input.unitId, sectionId: null,
-        authorId: employee.id, responsibleId: responsible, recipient: input.recipient, createdAt: now, updatedAt: now, deadline: input.responseDeadline,
-        status: "registado", priority: input.priority, confidentiality: input.confidentiality, processId: null,
-        content: `<p><strong>Remetente:</strong> ${input.sender}</p><p><strong>Destinatário:</strong> ${input.recipient}</p><p><strong>Assunto:</strong> ${input.subject}</p><hr/><p>${input.summary || "Correspondência digitalizada (demonstração)."}</p>`,
-        fileKind: "pdf", pages: 1 + input.attachments.length, attachments: input.attachments,
-        versions: [{ id: uid("v"), version: "1.0", authorId: employee.id, createdAt: now, description: "Digitalização e registo", status: "registado", content: input.summary, attachmentIds: input.attachments.map((a) => a.id) }],
-        history: [historyEntry(employee.id, "criacao", "Registado em protocolo", protocol?.number ?? reference)],
-        opinions: [], comments: [], signatures: [], relatedIds: [], favoriteOf: [], locked: false, archivedAt: null, retentionYears: d.settings.defaultRetentionYears, isDemo: true,
-      };
-      if (input.distribute) {
-        c.history.push(historyEntry(employee.id, "encaminhamento", "Distribuído", `Para ${employeeName(d, input.responsibleId)}`));
-        doc.history.push(historyEntry(employee.id, "encaminhamento", "Encaminhado", `Para ${employeeName(d, input.responsibleId)}`));
-        doc.status = "em_analise";
-        c.status = "em_tratamento";
-        pushInbox(d, { recipientId: input.responsibleId, senderId: employee.id, entityType: "documento", entityId: docId, kind: "encaminhamento", deadline: input.responseDeadline, note: `Correspondência ${protocol?.number ?? reference}` });
-        pushNotification(d, input.responsibleId, "novo_documento", "Nova correspondência", `${protocol?.number ?? reference} — ${input.subject}`, `/documentos/${docId}`);
-      }
-      d.correspondences.unshift(c);
-      d.documents.unshift(doc);
-      pushAudit(d, "criacao", "protocolo", protocol?.id ?? cid, `${protocol?.number ?? reference} — ${input.subject}`);
-      result = { correspondence: c, protocol, document: doc };
-    });
-    const data = getData();
-    return {
-      correspondence: data.correspondences.find((x) => x.id === result.correspondence.id)!,
-      protocol: result.protocol ? data.protocols.find((x) => x.id === result.protocol!.id)! : null,
-      document: data.documents.find((x) => x.id === result.document.id)!,
-    };
-  }
-
-  distribute(correspondenceId: string, unitId: string, responsibleId: string, note: string) {
-    const { employee } = currentActor();
-    mutate((d) => {
-      const c = d.correspondences.find((x) => x.id === correspondenceId);
-      if (!c) return;
-      c.unitId = unitId;
-      c.responsibleId = responsibleId;
-      c.status = "em_tratamento";
-      c.history.push(historyEntry(employee.id, "encaminhamento", "Distribuído", `Para ${employeeName(d, responsibleId)}${note ? ` — ${note}` : ""}`));
-      const p = d.protocols.find((x) => x.correspondenceId === correspondenceId);
-      if (p) { p.distributed = true; p.distributedToUnitId = unitId; }
-      const entityId = c.documentId ?? c.id;
-      const doc = c.documentId ? d.documents.find((x) => x.id === c.documentId) : undefined;
-      if (doc) { doc.responsibleId = responsibleId; doc.status = "em_analise"; doc.unitId = unitId; doc.history.push(historyEntry(employee.id, "encaminhamento", "Encaminhado", `Para ${employeeName(d, responsibleId)}`)); }
-      closeInbox(d, c.id, employee.id);
-      pushInbox(d, { recipientId: responsibleId, senderId: employee.id, entityType: doc ? "documento" : "correspondencia", entityId, kind: "encaminhamento", deadline: c.responseDeadline, note: note || "Correspondência para tratamento." });
-      pushNotification(d, responsibleId, "documento_encaminhado", "Correspondência distribuída", `${c.reference} — ${c.subject}`, doc ? `/documentos/${doc.id}` : `/correspondencias/${c.id}`);
-      pushAudit(d, "encaminhamento", "correspondencia", c.id, `${c.reference} → ${employeeName(d, responsibleId)}`);
-    });
-  }
-
-  confirmReceipt(id: string) {
-    const { employee } = currentActor();
-    mutate((d) => {
-      const c = d.correspondences.find((x) => x.id === id);
-      if (!c) return;
-      c.receiptConfirmed = true;
-      if (c.status === "pendente") c.status = "em_tratamento";
-      c.history.push(historyEntry(employee.id, "consulta", "Recepção confirmada", `Por ${employee.name}`));
-    });
-  }
-
-  reply(id: string, text: string): Correspondence {
-    const { employee } = currentActor();
-    let reply!: Correspondence;
-    mutate((d) => {
-      const c = d.correspondences.find((x) => x.id === id);
-      if (!c) return;
-      reply = {
-        ...JSON.parse(JSON.stringify(c)),
-        id: uid("cor"),
-        reference: nextReference(d, "COR/SAI"),
-        direction: "expedida",
-        sender: "ALFA 5, S.A.",
-        recipient: c.sender,
-        subject: `RE: ${c.subject}`,
-        summary: text,
-        date: nowIso(),
-        status: "respondida",
-        responseDeadline: null,
-        responsibleId: employee.id,
-        attachments: [],
-        receiptConfirmed: true,
-        history: [historyEntry(employee.id, "criacao", "Resposta elaborada", `Resposta a ${c.reference}: ${text.slice(0, 100)}`)],
-      };
-      d.correspondences.unshift(reply);
-      c.status = "respondida";
-      c.history.push(historyEntry(employee.id, "conclusao", "Respondida", reply.reference));
-      pushAudit(d, "criacao", "correspondencia", reply.id, `${reply.reference} — resposta a ${c.reference}`);
-    });
-    return reply;
-  }
-
-  setStatus(id: string, status: Correspondence["status"]) {
-    const { employee } = currentActor();
-    mutate((d) => {
-      const c = d.correspondences.find((x) => x.id === id);
-      if (!c) return;
-      c.status = status;
-      c.history.push(historyEntry(employee.id, status === "arquivada" ? "arquivo" : "conclusao", status === "arquivada" ? "Arquivada" : "Concluída", ""));
-      if (status === "concluida" || status === "arquivada") closeInbox(d, c.id);
-      pushAudit(d, status === "arquivada" ? "arquivamento" : "alteracao", "correspondencia", id, c.reference);
-    });
-  }
-}
-
-/* ---------------- Tarefas ---------------- */
 export class MockTaskService implements TaskService {
   create(input: Parameters<TaskService["create"]>[0]): Task {
     const { employee } = currentActor();
@@ -506,6 +378,7 @@ export class MockNotificationService implements NotificationService {
 
 export class MockAdministrationService implements AdministrationService {
   toggleUserActive(userId: string) {
+    assertCan("utilizadores.administrar", "Apenas a administração da plataforma gere utilizadores.");
     mutate((d) => {
       const u = d.users.find((x) => x.id === userId);
       if (!u) return;
@@ -514,6 +387,7 @@ export class MockAdministrationService implements AdministrationService {
     });
   }
   changeUserRole(userId: string, roleId: Parameters<AdministrationService["changeUserRole"]>[1]) {
+    assertCan("permissoes.administrar", "Apenas a administração da plataforma gere permissões.");
     mutate((d) => {
       const u = d.users.find((x) => x.id === userId);
       if (!u) return;
@@ -522,13 +396,41 @@ export class MockAdministrationService implements AdministrationService {
       pushAudit(d, "alteracao_permissoes", "perfil", userId, `${u.email}: ${old} → ${ROLES[roleId].name}`);
     });
   }
+  setUserDelegations(userId: string, delegations: Delegation[]) {
+    assertCan("permissoes.administrar", "Apenas a administração da plataforma atribui delegações.");
+    mutate((d) => {
+      const u = d.users.find((x) => x.id === userId);
+      if (!u) return;
+      const emp = d.employees.find((e) => e.id === u.employeeId);
+      if (delegations.length && (!emp || !(DELEGATION_UNITS as readonly string[]).includes(emp.unitId))) {
+        throw new Error("As delegações técnicas só podem ser atribuídas a funcionários do Secretariado ou do Gabinete de Apoio Técnico.");
+      }
+      const before = u.delegations.map((x) => DELEGATIONS[x].name).join(", ") || "nenhuma";
+      u.delegations = [...new Set(delegations)];
+      const after = u.delegations.map((x) => DELEGATIONS[x].name).join(", ") || "nenhuma";
+      pushAudit(d, "alteracao_permissoes", "perfil", userId, `${u.email}: delegações ${before} → ${after}`);
+    });
+  }
+  saveTemplate(template: DocumentTemplate) {
+    assertCan("modelos.administrar", "Apenas a administração da plataforma gere modelos de documentos.");
+    mutate((d) => {
+      const now = nowIso();
+      if (template.id) {
+        const t = d.templates.find((x) => x.id === template.id);
+        if (t) Object.assign(t, { ...template, updatedAt: now });
+      } else d.templates.unshift({ ...template, id: uid("tpl"), updatedAt: now });
+      pushAudit(d, "alteracao", "documento", template.id || null, `Modelo de documento: ${template.name}`);
+    });
+  }
   updateSettings(patch: Parameters<AdministrationService["updateSettings"]>[0]) {
+    assertCan("configuracoes.administrar", "Apenas a administração da plataforma altera as configurações.");
     mutate((d) => {
       Object.assign(d.settings, patch);
       pushAudit(d, "alteracao", "perfil", null, "Configurações gerais alteradas");
     });
   }
   createFolder(name: string, parentPath: string): ArchiveFolder {
+    assertCan("arquivo.administrar", "O seu perfil não permite criar pastas de arquivo.");
     const { employee } = currentActor();
     const f: ArchiveFolder = { id: uid("pasta"), name, parentId: parentPath, createdById: employee.id, createdAt: nowIso() };
     mutate((d) => { d.folders.push(f); });

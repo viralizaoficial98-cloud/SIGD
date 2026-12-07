@@ -69,8 +69,8 @@ export function ContractsView() {
     <div className="space-y-4">
       <PageHeader eyebrow="Gestão institucional" title="Contratos" description="Ciclo de vida contratual: registo, revisão, aprovação, assinatura, renovação e alertas de vencimento."
         actions={<>
-          {can(ctx, "exportar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((c) => ({ Número: c.number, Entidade: c.entity, Objecto: c.object, Tipo: CONTRACT_TYPE[c.type], Início: formatDate(c.startDate), Fim: formatDate(c.endDate), Valor: c.value, Estado: CONTRACT_STATUS[c.status].label })), "contratos"); toast.success("Contratos exportados"); }}><FileDown /> Exportar</Button>}
-          {can(ctx, "criar") && <Button onClick={() => setNewOpen(true)}><Plus /> Registar contrato</Button>}
+          {can(ctx, "relatorios.consultar") && <Button variant="outline" onClick={() => { downloadCsv(list.map((c) => ({ Número: c.number, Entidade: c.entity, Objecto: c.object, Tipo: CONTRACT_TYPE[c.type], Início: formatDate(c.startDate), Fim: formatDate(c.endDate), Valor: c.value, Estado: CONTRACT_STATUS[c.status].label })), "contratos"); toast.success("Contratos exportados"); }}><FileDown /> Exportar</Button>}
+          {can(ctx, "documentos.elaborar") && <Button onClick={() => setNewOpen(true)}><Plus /> Registar contrato</Button>}
         </>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Contratos activos" value={all.filter((c) => c.status === "activo").length} icon={<FileSignature />} href="/contratos?filtro=activos" />

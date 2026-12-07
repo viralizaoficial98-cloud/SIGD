@@ -2,11 +2,11 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { ROLES } from "@/config/roles";
-import type { AccessContext } from "@/lib/permissions";
+import { permissionsOf, type AccessContext } from "@/lib/permissions";
 import { useData } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
 
-/** Utilizador da demonstração actualmente seleccionado. */
+/** Utilizador actualmente seleccionado. */
 export function useCurrentUser() {
   const userId = useSession((s) => s.userId);
   const users = useData((s) => s.users);
@@ -16,7 +16,7 @@ export function useCurrentUser() {
     if (!user) return null;
     const employee = employees.find((e) => e.id === user.employeeId);
     if (!employee) return null;
-    return { user, employee, role: ROLES[user.roleId] };
+    return { user, employee, role: ROLES[user.roleId], permissions: permissionsOf(user) };
   }, [userId, users, employees]);
 }
 

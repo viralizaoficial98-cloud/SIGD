@@ -14,8 +14,8 @@ import { WORKFLOWS_SEED } from "@/mocks/workflows/workflows";
 import { applySeedSignatureFlows, seedUserSignatures } from "@/mocks/signatures/flows";
 import type {
   Announcement, Approval, AppSettings, ArchiveFolder, Attachment, AuditAction, AuditLog, Confidentiality, Contract, ContractStatus, ContractType,
-  Correspondence, CorrespondenceStatus, Dispatch, Document, DocumentStatus, DocumentTemplate, DocumentTypeId, DocumentVersion, Employee, FileKind,
-  HistoryEntry, InboxItem, Meeting, Notification, NotificationType, OrganizationalUnit, Priority, Process, ProcessStatus, ProcessStep, Protocol,
+  ActiveCall, CallRecord, ChatMessage, ClarificationRequest, Conversation, Dispatch, Document, DocumentStatus, DocumentTemplate, DocumentTypeId, DocumentVersion, Employee, FileKind,
+  HistoryEntry, InboxItem, Meeting, Notification, NotificationType, OrganizationalUnit, Priority, Process, ProcessStatus, ProcessStep, Registry, RegistryNature, RegistryStatus,
   Task, TaskStatus, User, UserSignature, Workflow,
 } from "@/types";
 
@@ -25,8 +25,12 @@ export interface SeedData {
   users: User[];
   documents: Document[];
   inbox: InboxItem[];
-  correspondences: Correspondence[];
-  protocols: Protocol[];
+  registries: Registry[];
+  clarifications: ClarificationRequest[];
+  conversations: Conversation[];
+  messages: ChatMessage[];
+  calls: CallRecord[];
+  activeCall: ActiveCall | null;
   processes: Process[];
   workflows: Workflow[];
   approvals: Approval[];
@@ -47,18 +51,24 @@ export interface SeedData {
 }
 
 export const DEMO_USERS_DEF: Omit<User, "lastAccess" | "email">[] = [
-  { id: "u-pca", employeeId: "emp-pca", roleId: "pca", label: "Presidente do Conselho de Administração", description: "Dashboard executivo, aprovações finais e despachos.", active: true },
-  { id: "u-adm-af", employeeId: "emp-adm-af", roleId: "admin_af", label: "Administradora de Administração e Finanças", description: "Pelouro de Finanças, RH, Património e Comercial.", active: true },
-  { id: "u-adm-ao", employeeId: "emp-adm-ao", roleId: "admin_op", label: "Administrador da Área Operativa", description: "Pelouro Operativo, Valores e Alarmes, CENFORSEG.", active: true },
-  { id: "u-ai", employeeId: "emp-ai1", roleId: "admin_indep", label: "Administrador Independente", description: "Consulta e acompanhamento não executivo.", active: true },
-  { id: "u-chefe-rh", employeeId: "emp-rh", roleId: "chefe_dep", label: "Chefe de Departamento — Recursos Humanos", description: "Gestão documental do Departamento de RH.", active: true },
-  { id: "u-chefe-ops", employeeId: "emp-ops", roleId: "chefe_dep", label: "Chefe de Departamento — Operativo", description: "Validação de requisições e relatórios operacionais.", active: true },
-  { id: "u-chefe-sec", employeeId: "emp-cmp", roleId: "chefe_sec", label: "Chefe de Secção — Compras", description: "Procedimentos de compras e fornecedores.", active: true },
-  { id: "u-secretariado", employeeId: "emp-sec", roleId: "secretariado", label: "Secretariado", description: "Protocolo, correspondência e agenda executiva.", active: true },
-  { id: "u-func-ops", employeeId: "emp-min-tec", roleId: "funcionario", label: "Funcionário — Área Mineira", description: "Requisições e relatórios operacionais.", active: true },
-  { id: "u-func-com", employeeId: "emp-mkt-tec", roleId: "funcionario", label: "Funcionário — Comercial", description: "Propostas comerciais e marketing.", active: true },
-  { id: "u-auditor", employeeId: "emp-aud", roleId: "auditor", label: "Auditor Interno", description: "Consulta de histórico e conformidade (leitura).", active: true },
-  { id: "u-admin-sis", employeeId: "emp-ti", roleId: "admin_sistema", label: "Administrador de Sistema", description: "Utilizadores, perfis e configurações (sem acesso a conteúdo confidencial).", active: true },
+  { id: "u-pca", employeeId: "emp-pca", roleId: "pca", delegations: [], label: "Presidente do Conselho de Administração", description: "Decisões, despachos, aprovações finais e assinaturas.", active: true },
+  { id: "u-secretariado", employeeId: "emp-sec", roleId: "secretariado", delegations: ["secretario_autorizado"], label: "Secretária Executiva", description: "Registo oficial, protocolo, correspondências e formalização de despachos.", active: true },
+  { id: "u-sec-ass", employeeId: "emp-sec-ass", roleId: "secretariado", delegations: [], label: "Assistente Administrativa do Secretariado", description: "Consulta e apoio administrativo, sem registo oficial atribuído.", active: true },
+  { id: "u-admin-sis", employeeId: "emp-ti", roleId: "apoio_tecnico", delegations: ["administracao_plataforma"], label: "Responsável de Tecnologias de Informação", description: "Administração da plataforma: utilizadores, permissões, fluxos e configurações.", active: true },
+  { id: "u-auditor", employeeId: "emp-aud", roleId: "auditor", delegations: [], label: "Auditor Interno Chefe", description: "Consulta de histórico, conformidade e auditoria.", active: true },
+  { id: "u-adm-af", employeeId: "emp-adm-af", roleId: "admin_af", delegations: [], label: "Administradora de Administração e Finanças", description: "Pelouro de Finanças, RH, Património e Comercial.", active: true },
+  { id: "u-adm-ao", employeeId: "emp-adm-ao", roleId: "admin_op", delegations: [], label: "Administrador da Área Operativa", description: "Pelouro Operativo, Valores e Alarmes, CENFORSEG.", active: true },
+  { id: "u-ai", employeeId: "emp-ai1", roleId: "admin_indep", delegations: [], label: "Administrador Independente", description: "Consulta e acompanhamento não executivo.", active: true },
+  { id: "u-chefe-rh", employeeId: "emp-rh", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Recursos Humanos", description: "Gestão documental do Departamento de RH.", active: true },
+  { id: "u-chefe-fin", employeeId: "emp-fin", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Contabilidade e Finanças", description: "Pagamentos, orçamento e relatórios financeiros.", active: true },
+  { id: "u-chefe-com", employeeId: "emp-com", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Comercial", description: "Propostas, clientes e contratos comerciais.", active: true },
+  { id: "u-chefe-ops", employeeId: "emp-ops", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Operativo", description: "Requisições, ocorrências e relatórios operacionais.", active: true },
+  { id: "u-chefe-pat", employeeId: "emp-pat", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Património e Serviços Gerais", description: "Património, manutenção e serviços gerais.", active: true },
+  { id: "u-chefe-tva", employeeId: "emp-tva", roleId: "chefe_dep", delegations: [], label: "Chefe de Departamento — Transporte de Valores e Alarmes", description: "Transporte de valores e centralização de alarmes.", active: true },
+  { id: "u-chefe-cenf", employeeId: "emp-cenf", roleId: "chefe_dep", delegations: [], label: "Director do CENFORSEG", description: "Formação e certificação de pessoal de segurança.", active: true },
+  { id: "u-chefe-sec", employeeId: "emp-cmp", roleId: "chefe_sec", delegations: [], label: "Chefe de Secção — Compras", description: "Procedimentos de compras e fornecedores.", active: true },
+  { id: "u-func-ops", employeeId: "emp-min-tec", roleId: "funcionario", delegations: [], label: "Técnico Operativo — Área Mineira", description: "Requisições e relatórios operacionais.", active: true },
+  { id: "u-func-com", employeeId: "emp-mkt-tec", roleId: "funcionario", delegations: [], label: "Técnica de Marketing e Vendas", description: "Propostas comerciais e marketing.", active: true },
 ];
 
 /** Identificador do documento salarial usado no cenário de controlo de acesso. */
@@ -578,76 +588,98 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
      ====================================================================== */
   const EXTERNAL = ["Entidade Reguladora Fictícia do Sector de Segurança", "Grupo Mineiro Kwanza Norte", "Banco Fictício Comercial", "Palanca Tecnologia, S.A.", "Kwanza Equipamentos, Lda.", "Administração Municipal Exemplo", "Instituto Nacional Fictício de Formação", "Complexo Logístico Exemplo", "Unidade Fabril Modelo", "Seguradora Horizonte, S.A."];
   const CORR_SUBJECTS = ["Pedido de informação sobre serviços contratados", "Convite para reunião de coordenação", "Notificação de renovação de licença (fictícia)", "Pedido de proposta de serviços de vigilância", "Remessa de factura para pagamento", "Comunicação de alteração de contactos", "Pedido de declaração de conformidade", "Solicitação de relatório trimestral", "Resposta a pedido de cotação", "Agradecimento institucional"];
-  const correspondences: Correspondence[] = [];
-  const protocols: Protocol[] = [];
+  const registries: Registry[] = [];
   const distUnits = ["rh", "fin", "pat", "com", "ops", "tva", "cenf", "jur", "hsst"];
+  const NATURE_CODE: Record<RegistryNature, string> = { protocolo_entrada: "SEC/PE", protocolo_saida: "SEC/PS", correspondencia_recebida: "COR/ENT", correspondencia_expedida: "COR/SAI" };
 
   for (let i = 0; i < 60; i++) {
-    const direction = i < 32 ? "recebida" : i < 50 ? "expedida" : "interna";
-    const daysAgo = i < 4 ? 0 : i < 8 ? rng.int(1, 3) : Math.floor(Math.pow(rng.next(), 1.4) * 120);
+    const nature: RegistryNature = i < 22 ? "correspondencia_recebida" : i < 34 ? "protocolo_entrada" : i < 50 ? "correspondencia_expedida" : "protocolo_saida";
+    const direction = nature === "protocolo_entrada" || nature === "correspondencia_recebida" ? "entrada" : "saida";
+    const daysAgo = i % 11 === 0 ? 0 : i % 7 === 0 ? rng.int(1, 3) : Math.floor(Math.pow(rng.next(), 1.4) * 120) + 1;
     const date = at(daysAgo, rng.int(8, 16));
     const unitId = rng.pick(distUnits);
-    const responsibleId = direction === "recebida" && rng.chance(0.3) ? "emp-sec" : headOf(unitId);
-    const status: CorrespondenceStatus = daysAgo === 0 ? rng.pick(["pendente", "pendente", "em_tratamento"] as const) : daysAgo > 40 ? rng.pick(["concluida", "arquivada", "respondida"] as const) : rng.weighted([["pendente", 25], ["em_tratamento", 30], ["respondida", 20], ["concluida", 15], ["rascunho", direction === "recebida" ? 0 : 10]] as const);
     const ext = rng.pick(EXTERNAL);
     const subject = rng.pick(CORR_SUBJECTS);
-    const c: Correspondence = {
-      id: `cor-${String(i + 1).padStart(3, "0")}`,
-      reference: direction === "interna" ? nextRef(`${refCode(unitId)}/INT`) : direction === "recebida" ? nextRef("COR/ENT", year, 300) : nextRef("COR/SAI", year, 140),
-      direction,
-      sender: direction === "recebida" ? ext : direction === "expedida" ? "ALFA 5, S.A." : unit.get(unitId)!.name,
-      recipient: direction === "recebida" ? unit.get(unitId)!.name : direction === "expedida" ? ext : rng.pick(["Secretariado", "Departamento de Recursos Humanos", "Departamento Operativo e Asseguramento Técnico"]),
-      subject,
-      summary: `${subject}. Correspondência registada no protocolo.`,
-      date: iso(date),
-      channel: direction === "interna" ? "Plataforma interna" : rng.pick(["Correio físico", "E-mail institucional", "Entrega em mão"] as const),
-      attachments: rng.chance(0.75) ? [attachment("Digitalizacao", "emp-sec", date, "pdf")] : [],
-      responseDeadline: direction === "recebida" ? iso(plusDays(date, rng.int(3, 15))) : null,
-      responsibleId,
-      unitId,
-      status,
-      priority: rng.weighted([["baixa", 15], ["normal", 55], ["alta", 22], ["urgente", 8]] as const),
-      confidentiality: rng.weighted([[1, 45], [2, 35], [3, 18], [4, 2]] as const) as Confidentiality,
-      receiptConfirmed: status !== "pendente",
-      protocolId: null,
-      documentId: null,
-      history: [h(date, "emp-sec", "criacao", "Correspondência registada", "Registo no protocolo electrónico")],
-    };
-    if (direction !== "interna" && status !== "rascunho") {
-      const pr: Protocol = {
-        id: `pro-${protocols.length + 1}`,
-        number: direction === "recebida" ? "" : "",
-        direction: direction === "recebida" ? "entrada" : "saida",
-        sender: c.sender,
-        recipient: c.recipient,
-        subject: c.subject,
-        classification: rng.pick(["oficio", "oficio", "factura", "convocatoria", "declaracao"] as const),
-        registeredAt: c.date,
-        registeredById: rng.chance(0.8) ? "emp-sec" : rng.pick(membersOf("sec")).id,
-        priority: c.priority,
-        distributed: !(daysAgo <= 2 && rng.chance(0.55)),
-        distributedToUnitId: unitId,
-        correspondenceId: c.id,
-        documentId: null,
-        attachmentName: c.attachments[0]?.name ?? null,
-        pages: rng.int(1, 8),
-        validationCode: validationCode(rng.int(1, 1e9)),
-      };
-      if (!pr.distributed) { c.status = "pendente"; c.responsibleId = "emp-sec"; c.receiptConfirmed = false; }
-      protocols.push(pr);
-      c.protocolId = pr.id;
-      if (pr.distributed) c.history.push(h(plusDays(date, 0.1), "emp-sec", "encaminhamento", "Distribuído", `Distribuído para ${unit.get(unitId)?.name}`));
+    const typeId = rng.pick(["oficio", "oficio", "factura", "convocatoria", "declaracao"] as const);
+    let status: RegistryStatus;
+    if (direction === "entrada") {
+      status = daysAgo <= 2 && rng.chance(0.55) ? "pendente_encaminhamento" : daysAgo > 40 ? rng.pick(["concluido", "arquivado", nature === "correspondencia_recebida" ? "respondido" : "concluido"] as const) : rng.weighted([["em_tratamento", 45], ["aguarda_resposta", 15], ["respondido", nature === "correspondencia_recebida" ? 15 : 0], ["concluido", 25]] as const);
+    } else {
+      status = daysAgo <= 2 ? "registado" : daysAgo > 40 ? rng.pick(["expedido", "arquivado"] as const) : rng.weighted([["registado", 15], ["expedido", 70], ["concluido", 15]] as const);
     }
-    if (["respondida", "concluida", "arquivada"].includes(c.status)) c.history.push(h(plusDays(date, rng.int(1, 6)), c.responsibleId, "conclusao", c.status === "respondida" ? "Respondida" : "Concluída", "Tratamento concluído"));
-    correspondences.push(c);
+    const forwarded = direction === "entrada" && status !== "pendente_encaminhamento";
+    const responsibleId = direction === "saida" ? headOf(unitId) : forwarded ? headOf(unitId) : null;
+    const registeredById = rng.chance(0.8) ? "emp-sec" : "emp-sec-ass";
+    const mainFile = attachment(direction === "entrada" ? "Digitalizacao" : "Oficio_expedido", "emp-sec", date, "pdf");
+    const extra = rng.chance(0.4) ? [attachment("Anexo", "emp-sec", date)] : [];
+    const id = `cor-${String(i + 1).padStart(3, "0")}`;
+    const docId = `doc-reg-${String(i + 1).padStart(3, "0")}`;
+    const dep = unit.get(unitId)!;
+    const reg: Registry = {
+      id,
+      protocolNumber: "",
+      reference: nextRef(NATURE_CODE[nature], year, direction === "entrada" ? 300 : 140),
+      nature,
+      direction,
+      subject,
+      summary: `${subject}. ${direction === "entrada" ? `Comunicação recebida de ${ext}.` : `Comunicação dirigida a ${ext}.`}`,
+      sender: direction === "entrada" ? ext : `ALFA 5, S.A. — ${dep.name}`,
+      recipient: direction === "entrada" ? (forwarded ? dep.name : "Secretariado") : ext,
+      entity: ext,
+      typeId,
+      externalReference: direction === "entrada" && rng.chance(0.7) ? `${ext.split(" ")[0].toUpperCase().slice(0, 4)}/${rng.int(100, 999)}/${year}` : null,
+      documentDate: iso(plusDays(date, -rng.int(0, 3))),
+      registeredAt: iso(date),
+      registeredById,
+      channel: rng.pick(["Correio físico", "E-mail institucional", "Entrega em mão"] as const),
+      priority: rng.weighted([["baixa", 15], ["normal", 55], ["alta", 22], ["urgente", 8]] as const),
+      confidentiality: rng.weighted([[1, 45], [2, 40], [3, 15]] as const) as Confidentiality,
+      unitId: direction === "saida" || forwarded ? unitId : null,
+      responsibleId,
+      deadline: direction === "entrada" ? iso(plusDays(date, rng.int(3, 15))) : null,
+      notes: "",
+      mainFile,
+      attachments: extra,
+      status,
+      receiptConfirmed: forwarded && status !== "em_tratamento" ? true : forwarded && rng.chance(0.5),
+      forwardedAt: forwarded ? iso(plusDays(date, 0.1)) : null,
+      documentId: docId,
+      processId: null,
+      replyToId: null,
+      pages: rng.int(1, 8),
+      validationCode: validationCode(rng.int(1, 1e9)),
+      history: [h(date, registeredById, "registo", "Registo efectuado", "")],
+    };
+    reg.history[0].description = direction === "entrada" ? `Recebido por ${reg.channel.toLowerCase()} e digitalizado.` : "Saída registada para expedição.";
+    if (forwarded) reg.history.push(h(reg.forwardedAt!, "emp-sec", "encaminhamento", "Encaminhado", `Para ${emp.get(responsibleId!)?.name} — ${dep.name}`));
+    if (reg.receiptConfirmed && responsibleId) reg.history.push(h(plusDays(date, 0.3), responsibleId, "consulta", "Recepção confirmada", "Recepção confirmada pelo responsável."));
+    if (status === "respondido") reg.history.push(h(plusDays(date, rng.int(2, 6)), "emp-sec", "conclusao", "Respondido", "Resposta expedida pelo Secretariado."));
+    if (status === "expedido") reg.history.push(h(plusDays(date, 0.5), "emp-sec", "conclusao", "Expedido", `Expedido por ${reg.channel.toLowerCase()}.`));
+    if (status === "concluido" || status === "arquivado") reg.history.push(h(plusDays(date, rng.int(2, 8)), "emp-sec", "conclusao", "Concluído", "Tratamento concluído."));
+    if (status === "arquivado") reg.history.push(h(plusDays(date, rng.int(9, 15)), "emp-sec", "arquivo", "Arquivado", "Transferido para o Arquivo Digital."));
+
+    const docStatus: Document["status"] = status === "pendente_encaminhamento" || status === "registado" ? "registado" : status === "em_tratamento" || status === "aguarda_resposta" ? "em_analise" : status === "arquivado" ? "arquivado" : "concluido";
+    documents.push({
+      id: docId, reference: reg.reference, title: subject, subject, description: reg.summary, typeId, category: "Protocolo e Correspondências",
+      keywords: [direction === "entrada" ? "entrada" : "saída", ext], unitId: direction === "saida" || forwarded ? unitId : "sec", sectionId: null,
+      authorId: direction === "saida" ? headOf(unitId) : registeredById, responsibleId: responsibleId ?? "emp-sec",
+      recipient: reg.recipient, createdAt: reg.registeredAt, updatedAt: reg.history[reg.history.length - 1].at, deadline: reg.deadline,
+      status: docStatus, priority: reg.priority, confidentiality: reg.confidentiality, processId: null, registryId: id,
+      content: `<p><strong>Remetente:</strong> ${reg.sender}</p><p><strong>Destinatário:</strong> ${reg.recipient}</p><p><strong>Assunto:</strong> ${subject}</p><hr/><p>${reg.summary}</p>`,
+      fileKind: "pdf", pages: reg.pages, attachments: [mainFile, ...extra],
+      versions: [{ id: `v-reg-${i + 1}`, version: "1.0", authorId: registeredById, createdAt: reg.registeredAt, description: direction === "entrada" ? "Digitalização e registo" : "Versão expedida", status: docStatus, content: reg.summary, attachmentIds: [mainFile.id, ...extra.map((a) => a.id)] }],
+      history: reg.history.map((x) => ({ ...x, id: `${x.id}-d` })),
+      opinions: [], comments: [], signatures: [], relatedIds: [], favoriteOf: [], locked: ["concluido", "arquivado"].includes(docStatus), archivedAt: docStatus === "arquivado" ? reg.history[reg.history.length - 1].at : null, retentionYears: 10, isDemo: true,
+    });
+    registries.push(reg);
   }
   // Numeração de protocolo cronológica
-  const entSorted = protocols.filter((p) => p.direction === "entrada").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
-  const saiSorted = protocols.filter((p) => p.direction === "saida").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
+  const entSorted = registries.filter((p) => p.direction === "entrada").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
+  const saiSorted = registries.filter((p) => p.direction === "saida").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
   const entStart = 243 - entSorted.length;
   const saiStart = 124 - saiSorted.length;
-  entSorted.forEach((p, i) => (p.number = `PROTO/ENT/${year}/${String(entStart + i + 1).padStart(6, "0")}`));
-  saiSorted.forEach((p, i) => (p.number = `PROTO/SAI/${year}/${String(saiStart + i + 1).padStart(6, "0")}`));
+  entSorted.forEach((p, i) => (p.protocolNumber = `PROTO/ENT/${year}/${String(entStart + i + 1).padStart(6, "0")}`));
+  saiSorted.forEach((p, i) => (p.protocolNumber = `PROTO/SAI/${year}/${String(saiStart + i + 1).padStart(6, "0")}`));
   sequences[`PROTO/ENT/${year}`] = 243;
   sequences[`PROTO/SAI/${year}`] = 124;
 
@@ -851,7 +883,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     inbox.push({ id: `inb-${++iid}`, recipientId: a.approverId, senderId: a.requestedById, entityType: "documento", entityId: d.id, kind: "aprovacao", receivedAt: a.requestedAt, deadline: a.dueAt, read: rng.chance(0.4), state: "a_tratar", note: "Solicita-se aprovação." });
   }
   for (const d of documents) {
-    if (["registado", "em_analise", "a_aguardar_parecer"].includes(d.status) && d.responsibleId !== d.authorId) {
+    if (["registado", "em_analise", "a_aguardar_parecer"].includes(d.status) && d.responsibleId !== d.authorId && !d.registryId) {
       inbox.push({ id: `inb-${++iid}`, recipientId: d.responsibleId, senderId: d.authorId, entityType: "documento", entityId: d.id, kind: d.status === "a_aguardar_parecer" ? "parecer" : "encaminhamento", receivedAt: d.updatedAt, deadline: d.deadline, read: rng.chance(0.5), state: "a_tratar", note: d.status === "a_aguardar_parecer" ? "Solicita-se parecer." : "Para tratamento." });
     }
     if (d.status === "devolvido") inbox.push({ id: `inb-${++iid}`, recipientId: d.authorId, senderId: headOf(d.unitId), entityType: "documento", entityId: d.id, kind: "devolucao", receivedAt: d.updatedAt, deadline: d.deadline, read: false, state: "devolvido", note: "Devolvido para correcção." });
@@ -865,8 +897,8 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
   for (const p of processes.filter((x) => !["concluido", "arquivado", "rejeitado"].includes(x.status))) {
     if (demoEmpIds.includes(p.currentResponsibleId)) inbox.push({ id: `inb-${++iid}`, recipientId: p.currentResponsibleId, senderId: p.createdById, entityType: "processo", entityId: p.id, kind: p.status === "a_aguardar_aprovacao" ? "aprovacao" : p.status === "a_aguardar_parecer" ? "parecer" : p.status === "devolvido" ? "devolucao" : "encaminhamento", receivedAt: p.steps[p.currentStepIndex]?.startedAt ?? p.createdAt, deadline: p.steps[p.currentStepIndex]?.dueAt ?? p.deadline, read: rng.chance(0.5), state: p.status === "devolvido" ? "devolvido" : "a_tratar", note: `Etapa: ${p.steps[p.currentStepIndex]?.name}` });
   }
-  for (const c of correspondences.filter((x) => x.direction === "recebida" && ["pendente", "em_tratamento"].includes(x.status))) {
-    inbox.push({ id: `inb-${++iid}`, recipientId: c.responsibleId, senderId: "emp-sec", entityType: "correspondencia", entityId: c.id, kind: "encaminhamento", receivedAt: c.date, deadline: c.responseDeadline, read: c.receiptConfirmed, state: "a_tratar", note: "Correspondência para tratamento." });
+  for (const r of registries.filter((x) => x.direction === "entrada" && ["em_tratamento", "aguarda_resposta"].includes(x.status) && x.responsibleId)) {
+    inbox.push({ id: `inb-${++iid}`, recipientId: r.responsibleId!, senderId: "emp-sec", entityType: "documento", entityId: r.documentId!, kind: "encaminhamento", receivedAt: r.forwardedAt ?? r.registeredAt, deadline: r.deadline, read: r.receiptConfirmed, state: r.status === "aguarda_resposta" ? "aguardar_resposta" : "a_tratar", note: `${r.nature === "protocolo_entrada" ? "Protocolo de entrada" : "Correspondência recebida"} ${r.protocolNumber} para tratamento.` });
   }
 
   /* ======================================================================
@@ -958,7 +990,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     sequenceDigits: 6,
     defaultRetentionYears: 10,
     confidentialityLabels: { 1: "Interno", 2: "Departamental", 3: "Restrito", 4: "Confidencial", 5: "Altamente confidencial" },
-    notificationPrefs: { novo_documento: true, documento_encaminhado: true, aprovacao_solicitada: true, documento_aprovado: true, documento_devolvido: true, processo_atrasado: true, prazo_proximo: true, contrato_a_vencer: true, nova_tarefa: true, nova_reuniao: true, comunicado: true },
+    notificationPrefs: { novo_documento: true, documento_encaminhado: true, aprovacao_solicitada: true, documento_aprovado: true, documento_devolvido: true, processo_atrasado: true, prazo_proximo: true, contrato_a_vencer: true, nova_tarefa: true, nova_reuniao: true, comunicado: true, nova_mensagem: true, esclarecimento: true },
     escalationDays: 3,
     emailDigest: true,
     categories: ["Administrativo", "Financeiro", "Recursos Humanos", "Processamento Salarial", "Operacional", "Jurídico", "Comercial", "Património", "Formação", "Segurança no Trabalho", "Auditoria", "Tecnologias de Informação", "Institucional"],
@@ -968,9 +1000,17 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
   const userSignatures = seedUserSignatures(now);
   applySeedSignatureFlows(documents, approvals, employees, now, userSignatures);
 
+  /* ======================================================================
+     ESCLARECIMENTOS, MENSAGENS E CHAMADAS
+     ====================================================================== */
+  const clarifications: ClarificationRequest[] = [];
+  const conversations: Conversation[] = [];
+  const messages: ChatMessage[] = [];
+  const calls: CallRecord[] = [];
+
   return {
     userSignatures,
-    units, employees, users, documents, inbox, correspondences, protocols, processes, workflows, approvals, dispatches, contracts, meetings, tasks,
+    units, employees, users, documents, inbox, registries, clarifications, conversations, messages, calls, activeCall: null, processes, workflows, approvals, dispatches, contracts, meetings, tasks,
     announcements, notifications, auditLogs, templates: TEMPLATES_SEED.map((t) => ({ ...t })), folders: [], settings, sequences, positions: settings.positions,
   };
 }

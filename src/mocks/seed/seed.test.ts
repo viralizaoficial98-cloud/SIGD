@@ -8,9 +8,9 @@ describe("semente de dados de demonstração", () => {
 
   it("gera os volumes esperados", () => {
     expect(s.employees).toHaveLength(100);
-    expect(s.documents).toHaveLength(250);
+    expect(s.documents).toHaveLength(310);
     expect(s.processes).toHaveLength(80);
-    expect(s.correspondences).toHaveLength(60);
+    expect(s.registries).toHaveLength(60);
     expect(s.contracts).toHaveLength(25);
     expect(s.tasks.length).toBeGreaterThanOrEqual(40);
     expect(s.meetings).toHaveLength(12);
@@ -59,5 +59,23 @@ describe("semente de dados de demonstração", () => {
 
   it("todas as unidades têm responsável", () => {
     s.units.forEach((u) => expect(u.headId, u.id).not.toBeNull());
+  });
+});
+
+describe("integridade da caixa de entrada", () => {
+  it("todos os itens apontam para documentos ou processos existentes", () => {
+    const d = createSeed();
+    const docs = new Set(d.documents.map((x) => x.id));
+    const procs = new Set(d.processes.map((x) => x.id));
+    for (const i of d.inbox) {
+      if (i.entityType === "documento") expect(docs.has(i.entityId), i.id).toBe(true);
+      else expect(procs.has(i.entityId), i.id).toBe(true);
+    }
+  });
+
+  it("os documentos referidos por processos existem", () => {
+    const d = createSeed();
+    const docs = new Set(d.documents.map((x) => x.id));
+    for (const p of d.processes) for (const id of p.documentIds) expect(docs.has(id), `${p.id} → ${id}`).toBe(true);
   });
 });

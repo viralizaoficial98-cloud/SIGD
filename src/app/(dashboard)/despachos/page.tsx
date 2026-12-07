@@ -43,7 +43,7 @@ export default function DespachosPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Processos e actividades" title="Despachos" description="Decisões formais emitidas sobre documentos e processos." actions={can(ctx, "despachar") ? <Button onClick={() => setPick(true)}><Plus /> Emitir despacho</Button> : null} />
+      <PageHeader eyebrow="Processos e actividades" title="Despachos" description="Decisões formais emitidas sobre documentos e processos." actions={can(ctx, "despachos.emitir") ? <Button onClick={() => setPick(true)}><Plus /> Emitir despacho</Button> : null} />
       <Card className="flex flex-wrap items-center gap-2 p-3">
         <SearchInput value={q} onChange={setQ} placeholder="Referência, texto, documento…" className="w-full sm:w-72" />
         <FilterSelect label="Decisão" value={dec} onChange={setDec} options={DISPATCH_DECISIONS.map((d) => ({ value: d.v, label: d.l }))} />

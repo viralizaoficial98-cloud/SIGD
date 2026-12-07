@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import { canViewContract, canViewCorrespondence, canViewDocument, canViewMeeting, canViewProcess } from "@/lib/permissions";
+import { canViewContract, canViewRegistry, canViewDocument, canViewMeeting, canViewProcess } from "@/lib/permissions";
 import { useData } from "@/stores/data-store";
 import { useAccess } from "./use-access";
 
@@ -24,10 +24,10 @@ export function useVisibleContracts() {
   return useMemo(() => contracts.filter((c) => canViewContract(ctx, c)), [ctx, contracts]);
 }
 
-export function useVisibleCorrespondences() {
+export function useVisibleRegistries() {
   const ctx = useAccess();
-  const list = useData((s) => s.correspondences);
-  return useMemo(() => list.filter((c) => canViewCorrespondence(ctx, c)), [ctx, list]);
+  const list = useData((s) => s.registries);
+  return useMemo(() => list.filter((r) => canViewRegistry(ctx, r)), [ctx, list]);
 }
 
 export function useVisibleMeetings() {

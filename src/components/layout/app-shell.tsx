@@ -16,6 +16,8 @@ import { MobileNav } from "./mobile-nav";
 import { NotificationPanel } from "./notification-panel";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
+import { ChatPanel } from "@/components/messages/chat-panel";
+import { CallOverlay } from "@/components/messages/call-overlay";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const mounted = useMounted();
@@ -60,6 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <MobileNav />
       <CommandPalette />
       <NotificationPanel />
+      <ChatPanel />
+      <CallOverlay />
     </div>
   );
 }

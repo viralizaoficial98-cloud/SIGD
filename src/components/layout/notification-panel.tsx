@@ -3,11 +3,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { AlarmClock, Bell, BellRing, CalendarPlus, CheckCheck, CheckCircle2, FilePlus2, FileSignature, Forward, ListPlus, Megaphone, RotateCcw, TimerOff } from "lucide-react";
+import { AlarmClock, Bell, BellRing, CalendarPlus, CheckCheck, CheckCircle2, FilePlus2, FileSignature, Forward, HelpCircle, ListPlus, MessageSquareText, Megaphone, RotateCcw, TimerOff } from "lucide-react";
 import { NOTIFICATION_TYPE } from "@/config/labels";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
-import { Dialog, SheetContent } from "@/components/ui/dialog";
+import { Dialog, DialogTitle, SheetContent } from "@/components/ui/dialog";
 import { useMyNotifications } from "@/hooks/use-visible";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatRelative } from "@/lib/utils/dates";
@@ -27,6 +27,8 @@ export const NOTIF_ICON: Record<NotificationType, typeof Bell> = {
   nova_tarefa: ListPlus,
   nova_reuniao: CalendarPlus,
   comunicado: Megaphone,
+  nova_mensagem: MessageSquareText,
+  esclarecimento: HelpCircle,
 };
 
 const TONE_BG: Record<string, string> = {
@@ -37,6 +39,7 @@ const TONE_BG: Record<string, string> = {
   danger: "bg-danger-soft text-danger",
   neutral: "bg-muted text-muted-foreground",
   muted: "bg-muted text-muted-foreground",
+  orange: "bg-warning-soft text-[#c2410c] dark:text-warning",
 };
 
 export function NotificationItem({ n, onOpen }: { n: Notification; onOpen?: () => void }) {
@@ -77,7 +80,7 @@ export function NotificationPanel() {
       <SheetContent width="max-w-md" aria-describedby={undefined}>
         <div className="flex items-center justify-between border-b border-border px-5 py-4 pr-12">
           <div>
-            <h2 className="text-base font-semibold">Notificações</h2>
+            <DialogTitle className="text-base font-semibold">Notificações</DialogTitle>
             <p className="text-xs text-muted-foreground">{list.filter((n) => !n.read).length} por ler</p>
           </div>
           <Button variant="ghost" size="sm" onClick={() => services.notifications.markAllRead()}><CheckCheck /> Marcar todas</Button>

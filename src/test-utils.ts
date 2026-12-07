@@ -1,6 +1,6 @@
 /* Utilitários partilhados pelos testes unitários. */
 import { ROLES } from "@/config/roles";
-import type { AccessContext } from "@/lib/permissions";
+import { permissionsOf, type AccessContext } from "@/lib/permissions";
 import type { SeedData } from "@/mocks/seed";
 
 /** Constrói o contexto de acesso de uma conta de demonstração a partir dos dados. */
@@ -16,5 +16,5 @@ export function contextFor(data: Pick<SeedData, "users" | "employees" | "units" 
     if (i.entityType === "documento") involvedDocumentIds.add(i.entityId);
     if (i.entityType === "processo") involvedProcessIds.add(i.entityId);
   });
-  return { user, employee, role: ROLES[user.roleId], units: data.units, involvedDocumentIds, involvedProcessIds };
+  return { user, employee, role: ROLES[user.roleId], permissions: permissionsOf(user), units: data.units, involvedDocumentIds, involvedProcessIds };
 }

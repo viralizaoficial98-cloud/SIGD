@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils/cn";
 export const Dialog = D.Root;
 export const DialogTrigger = D.Trigger;
 export const DialogClose = D.Close;
+export const DialogTitle = D.Title;
 
 export function DialogContent({ className, children, size = "md", hideClose, ...props }: React.ComponentProps<typeof D.Content> & { size?: "sm" | "md" | "lg" | "xl" | "full"; hideClose?: boolean }) {
   const sizes = { sm: "max-w-md", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl", full: "max-w-6xl" };
