@@ -26,7 +26,7 @@ export default function PerfisPage() {
               </div>
               <ul className="mt-3 space-y-1 text-[13px]">{r.responsibilities.map((x) => <li key={x} className="flex gap-2"><CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-primary" />{x}</li>)}</ul>
               <div className="mt-3 flex flex-wrap gap-1">{ALL_PERMISSIONS.filter((p) => r.permissions.includes(p.id)).map((p) => <Badge key={p.id} tone="neutral">{p.label}</Badge>)}</div>
-              <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Lock className="size-3.5" />Confidencialidade máxima: <strong className="text-foreground">{CONFIDENTIALITY[r.maxConfidentiality].label}</strong>{id === "admin_sistema" && " · sem acesso automático a conteúdo confidencial"}</p>
+              <p className="mt-auto flex items-center gap-1.5 pt-3 text-xs text-muted-foreground"><Lock className="size-3.5" />Confidencialidade máxima: <strong className="text-foreground">{CONFIDENTIALITY[r.maxConfidentiality].label}</strong>{id === "apoio_tecnico" && " · sem acesso automático a conteúdo confidencial"}</p>
             </Card>
           );
         })}

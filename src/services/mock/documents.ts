@@ -3,7 +3,7 @@ import { mutate, getData } from "@/stores/data-store";
 import type { ApprovalService, DocumentService, DocumentSubmitMode, NewDocumentInput } from "@/services/contracts";
 import type { Approval, Attachment, Dispatch, Document, Opinion, Signature } from "@/types";
 import { currentSignatureStep, hasPendingSignatures } from "@/lib/signatures";
-import { closeInbox, currentActor, documentReference, employeeName, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
+import { assertCan, closeInbox, currentActor, PermissionError, documentReference, employeeName, historyEntry, nextReference, nowIso, pushAudit, pushInbox, pushNotification } from "./effects";
 
 function requireDoc(d: ReturnType<typeof getData>, id: string): Document {
   const doc = d.documents.find((x) => x.id === id);
@@ -17,8 +17,29 @@ function assertMutable(doc: Document) {
   }
 }
 
+/** Só o autor, o responsável, a chefia do departamento de origem ou o secretário autorizado
+ *  (documentos registados) podem alterar um documento. O PCA e os administradores executivos
+ *  decidem sobre os documentos, mas não os alteram. */
+function assertEditor(d: ReturnType<typeof getData>, doc: Document) {
+  const actor = currentActor();
+  const p = actor.permissions;
+  if (!p.has("documentos.elaborar") && !p.has("documentos.registar")) throw new PermissionError("O seu perfil não permite alterar documentos.");
+  const me = actor.employee.id;
+  if (doc.authorId === me || doc.responsibleId === me) return;
+  if (p.has("documentos.registar") && doc.registryId) return;
+  if (actor.user.roleId === "chefe_dep") {
+    const unitsUnder = new Set<string>();
+    const walk = (id: string) => { unitsUnder.add(id); d.units.filter((u) => u.parentId === id).forEach((u) => walk(u.id)); };
+    const dep = d.units.find((u) => u.id === actor.employee.unitId);
+    if (dep) walk(dep.id);
+    if (unitsUnder.has(doc.unitId)) return;
+  }
+  throw new PermissionError("Apenas o autor, o responsável ou a chefia do departamento podem alterar este documento.");
+}
+
 export class MockDocumentService implements DocumentService {
   create(input: NewDocumentInput, mode: DocumentSubmitMode, approverId?: string): Document {
+    assertCan(["documentos.elaborar", "documentos.registar"], "O seu perfil não permite criar documentos.");
     const { employee } = currentActor();
     let created!: Document;
     mutate((d) => {
@@ -89,6 +110,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = requireDoc(d, id);
       assertMutable(doc);
+      assertEditor(d, doc);
       Object.assign(doc, patch);
       doc.updatedAt = nowIso();
       if (patch.content !== undefined) {
@@ -105,6 +127,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = requireDoc(d, id);
       assertMutable(doc);
+      assertEditor(d, doc);
       const old = doc.title;
       doc.title = title;
       doc.updatedAt = nowIso();
@@ -114,6 +137,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   duplicate(id: string): Document {
+    assertCan(["documentos.elaborar", "documentos.registar"], "O seu perfil não permite criar documentos.");
     const { employee } = currentActor();
     let newId = "";
     mutate((d) => {
@@ -147,6 +171,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   forward(id: string, toEmployeeId: string, note: string) {
+    assertCan("documentos.encaminhar", "O seu perfil não permite encaminhar documentos.");
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
@@ -164,6 +189,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   requestOpinion(id: string, toEmployeeId: string, note: string) {
+    assertCan(["documentos.encaminhar", "esclarecimentos.solicitar"], "O seu perfil não permite solicitar pareceres.");
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
@@ -197,6 +223,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   requestApproval(id: string, approverId: string, note: string) {
+    assertCan("documentos.encaminhar", "O seu perfil não permite submeter documentos a aprovação.");
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
@@ -241,6 +268,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = requireDoc(d, id);
       if (doc.locked || doc.status === "assinado") throw new Error("Documento assinado: crie uma nova versão para adicionar anexos.");
+      assertEditor(d, doc);
       doc.attachments.push(...files);
       doc.history.push(historyEntry(employee.id, "edicao", "Anexos adicionados", files.map((f) => f.name).join(", ")));
       pushAudit(d, "alteracao", "documento", id, `Anexos em ${doc.reference}`);
@@ -252,6 +280,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = requireDoc(d, id);
       assertMutable(doc);
+      assertEditor(d, doc);
       const a = doc.attachments.find((x) => x.id === attachmentId);
       doc.attachments = doc.attachments.filter((x) => x.id !== attachmentId);
       doc.history.push(historyEntry(employee.id, "edicao", "Anexo removido", a?.name ?? ""));
@@ -262,6 +291,7 @@ export class MockDocumentService implements DocumentService {
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
+      assertEditor(d, doc);
       const last = doc.versions[doc.versions.length - 1];
       const [maj, min] = (last?.version ?? "1.0").split(".").map(Number);
       // Rectificação de documento aprovado gera nova versão maior e reabre a tramitação.
@@ -284,6 +314,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   sign(id: string): Signature {
+    assertCan("assinaturas.aplicar", "O seu perfil não permite assinar documentos.");
     const { employee } = currentActor();
     let sig!: Signature;
     mutate((d) => {
@@ -318,6 +349,7 @@ export class MockDocumentService implements DocumentService {
   }
 
   archive(id: string) {
+    assertCan("arquivo.administrar", "O arquivo administrativo é efectuado pelo Secretariado.");
     const { employee } = currentActor();
     mutate((d) => {
       const doc = requireDoc(d, id);
@@ -336,6 +368,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = requireDoc(d, id);
       if (doc.status !== "rascunho") throw new Error("Apenas rascunhos podem ser eliminados.");
+      if (doc.authorId !== currentActor().employee.id) throw new PermissionError("Apenas o autor pode eliminar o rascunho.");
       d.documents = d.documents.filter((x) => x.id !== id);
       d.inbox = d.inbox.filter((i) => i.entityId !== id);
       pushAudit(d, "alteracao", "documento", id, `Rascunho eliminado: ${doc.reference}`);
@@ -346,19 +379,22 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = d.documents.find((x) => x.id === id);
       const label = doc ? `${doc.reference} — ${doc.title}` : `Documento ${id}`;
-      pushAudit(d, kind, "documento", id, label, kind === "acesso_negado" ? "negado" : "sucesso", kind === "acesso_negado" ? "Tentativa de acesso a documento sem autorização (simulação)." : undefined);
+      pushAudit(d, kind, "documento", id, label, kind === "acesso_negado" ? "negado" : "sucesso", kind === "acesso_negado" ? "Tentativa de acesso a documento sem autorização." : undefined);
     });
   }
 }
 
 export class MockApprovalService implements ApprovalService {
   decide(approvalId: string, decision: "aprovado" | "aprovado_obs" | "rejeitado" | "devolvido", comment: string) {
+    assertCan("aprovacoes.decidir", "O seu perfil não permite decidir aprovações.");
     const { employee } = currentActor();
     if ((decision === "rejeitado" || decision === "devolvido") && !comment.trim()) throw new Error("A justificação é obrigatória.");
     mutate((d) => {
       const ap = d.approvals.find((a) => a.id === approvalId) as Approval;
       if (!ap || ap.status !== "pendente") throw new Error("Aprovação já decidida.");
+      if (ap.approverId !== employee.id) throw new PermissionError("Apenas o aprovador designado pode decidir. Ninguém decide em nome de outro responsável.");
       const doc = requireDoc(d, ap.documentId);
+      if (doc.status === "aguarda_esclarecimento") throw new Error("O documento aguarda esclarecimento: a decisão fica suspensa até à resposta.");
       ap.status = decision;
       ap.decidedAt = nowIso();
       ap.comment = comment;
@@ -385,7 +421,7 @@ export class MockApprovalService implements ApprovalService {
         pushNotification(d, ap.requestedById, "documento_aprovado", "Documento aprovado", label, `/documentos/${doc.id}`);
         if (doc.authorId !== ap.requestedById) pushNotification(d, doc.authorId, "documento_aprovado", "Documento aprovado", label, `/documentos/${doc.id}`);
         pushInbox(d, { recipientId: ap.requestedById, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "conhecimento", deadline: null, note: "Aprovado. Prosseguir com a execução / conclusão." });
-        pushAudit(d, "aprovacao", "documento", doc.id, label, "sucesso", comment || "Aprovação registada (simulação).");
+        pushAudit(d, "aprovacao", "documento", doc.id, label, "sucesso", comment || "Aprovação registada.");
       } else if (decision === "rejeitado") {
         doc.status = "rejeitado";
         doc.responsibleId = doc.authorId;
@@ -408,6 +444,7 @@ export class MockApprovalService implements ApprovalService {
   }
 
   forward(approvalId: string, toEmployeeId: string, comment: string) {
+    assertCan(["aprovacoes.decidir", "documentos.encaminhar"], "O seu perfil não permite encaminhar aprovações.");
     const { employee } = currentActor();
     mutate((d) => {
       const ap = d.approvals.find((a) => a.id === approvalId);
@@ -427,20 +464,53 @@ export class MockApprovalService implements ApprovalService {
     });
   }
 
-  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position">): Dispatch {
-    const { employee } = currentActor();
+  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position" | "formalizedAt" | "formalizedById">): Dispatch {
+    assertCan("despachos.emitir", "O seu perfil não permite emitir despachos.");
+    const { employee, user } = currentActor();
     let created!: Dispatch;
     mutate((d) => {
       const dep = d.units.find((u) => u.id === employee.unitId);
-      created = { ...input, id: uid("desp"), reference: nextReference(d, `${dep?.code ?? "PCA"}/DESP`), date: nowIso(), authorId: employee.id, position: employee.position };
+      const presidential = user.roleId === "pca";
+      created = { ...input, id: uid("desp"), reference: nextReference(d, `${dep?.code ?? "PCA"}/DESP`), date: nowIso(), authorId: employee.id, position: employee.position, formalizedAt: presidential ? null : undefined, formalizedById: null };
       d.dispatches.unshift(created);
       const doc = d.documents.find((x) => x.id === input.documentId);
       if (doc) {
         doc.history.push(historyEntry(employee.id, "despacho", `Despacho ${created.reference}`, input.text));
-        pushNotification(d, input.recipientId, "documento_encaminhado", "Novo despacho", `${created.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+        closeInbox(d, doc.id, employee.id);
+        if (presidential) {
+          // Despacho da Presidência: segue para formalização pelo Secretário autorizado.
+          const secretaries = d.users.filter((u) => u.active && (u.delegations ?? []).includes("secretario_autorizado")).map((u) => u.employeeId);
+          secretaries.forEach((sid) => {
+            pushInbox(d, { recipientId: sid, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: `Formalizar o despacho ${created.reference}.` });
+            pushNotification(d, sid, "documento_encaminhado", "Despacho para formalizar", `${created.reference} sobre ${doc.reference}`, `/despachos?id=${created.id}`);
+          });
+        } else {
+          pushInbox(d, { recipientId: input.recipientId, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: input.text });
+          pushNotification(d, input.recipientId, "documento_encaminhado", "Novo despacho", `${created.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+        }
       }
       pushAudit(d, "criacao", "documento", input.documentId, `Despacho ${created.reference}`);
     });
     return created;
+  }
+
+  formalizeDispatch(id: string, note: string): void {
+    assertCan("despachos.formalizar", "Apenas o Secretário autorizado pode formalizar despachos.");
+    const { employee } = currentActor();
+    mutate((d) => {
+      const disp = d.dispatches.find((x) => x.id === id);
+      if (!disp) throw new Error("Despacho inexistente.");
+      if (disp.formalizedAt) throw new Error("O despacho já foi formalizado.");
+      disp.formalizedAt = nowIso();
+      disp.formalizedById = employee.id;
+      const doc = d.documents.find((x) => x.id === disp.documentId);
+      if (doc) {
+        doc.history.push(historyEntry(employee.id, "despacho", `Despacho ${disp.reference} formalizado`, note || "Formalizado e comunicado ao destinatário."));
+        d.inbox.forEach((i) => { if (i.entityId === doc.id && i.kind === "despacho" && i.recipientId !== disp.recipientId && i.state !== "concluido") i.state = "concluido"; });
+        pushInbox(d, { recipientId: disp.recipientId, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: `Despacho ${disp.reference}: ${disp.text}` });
+        pushNotification(d, disp.recipientId, "documento_encaminhado", "Despacho da Presidência", `${disp.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+      }
+      pushAudit(d, "alteracao", "documento", disp.documentId, `Despacho ${disp.reference} formalizado`);
+    });
   }
 }

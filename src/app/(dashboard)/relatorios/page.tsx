@@ -2,7 +2,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import { BarChart3, Building2, CalendarRange, FileDown, FileSignature, FileText, FolderKanban, Mail, Printer, ScrollText, Timer, Users } from "lucide-react";
-import { CONTRACT_STATUS, CONTRACT_TYPE, CORRESPONDENCE_STATUS, DOCUMENT_STATUS, PROCESS_STATUS } from "@/config/labels";
+import { CONTRACT_STATUS, CONTRACT_TYPE, REGISTRY_NATURE, REGISTRY_STATUS, DOCUMENT_STATUS, PROCESS_STATUS } from "@/config/labels";
 import { DOCUMENT_TYPES } from "@/config/document-types";
 import { BRAND } from "@/config/brand";
 import { GroupedBarChart } from "@/components/charts";
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, NativeSelect } from "@/components/ui/input";
 import { useAccess, useCurrentUser } from "@/hooks/use-access";
-import { useVisibleContracts, useVisibleCorrespondences, useVisibleDocuments, useVisibleProcesses } from "@/hooks/use-visible";
+import { useVisibleContracts, useVisibleRegistries, useVisibleDocuments, useVisibleProcesses } from "@/hooks/use-visible";
 import { complianceRate, docTreatmentDays, isDocOpen, isDocOverdue, isProcActive, isProcOverdue, workloadByDepartment } from "@/lib/metrics";
 import { getDepartmentOf, getSubtreeIds } from "@/lib/org";
 import { downloadCsv } from "@/lib/utils/download";
@@ -31,7 +31,7 @@ const REPORTS: ReportDef[] = [
   { id: "docs_periodo", name: "Documentos por período", description: "Documentos criados no período, com estado e prazo.", icon: <FileText />, group: "Gestão documental" },
   { id: "docs_atrasados", name: "Documentos atrasados", description: "Documentos em aberto com prazo ultrapassado.", icon: <Timer />, group: "Gestão documental" },
   { id: "docs_tipo", name: "Documentos por tipo", description: "Distribuição por tipo documental e estado.", icon: <ScrollText />, group: "Gestão documental" },
-  { id: "corresp", name: "Correspondência recebida e expedida", description: "Registo de entradas e saídas no período.", icon: <Mail />, group: "Gestão documental" },
+  { id: "corresp", name: "Protocolo e Correspondências", description: "Entradas e saídas registadas no período.", icon: <Mail />, group: "Gestão documental" },
   { id: "processos", name: "Processos por estado", description: "Processos iniciados no período e respectiva situação.", icon: <FolderKanban />, group: "Processos" },
   { id: "departamentos", name: "Desempenho por departamento", description: "Carga, atrasos e cumprimento de prazos.", icon: <Building2 />, group: "Gestão" },
   { id: "contratos", name: "Contratos e vencimentos", description: "Contratos em vigor, a vencer e expirados.", icon: <FileSignature />, group: "Gestão" },
@@ -44,7 +44,7 @@ export default function RelatoriosPage() {
   const units = useData((s) => s.units);
   const docs = useVisibleDocuments();
   const procs = useVisibleProcesses();
-  const corr = useVisibleCorrespondences();
+  const corr = useVisibleRegistries();
   const contracts = useVisibleContracts();
   const tasks = useData((s) => s.tasks);
   const [reportId, setReportId] = React.useState(REPORTS[0].id);
@@ -80,8 +80,8 @@ export default function RelatoriosPage() {
         return { columns: ["Tipo", "Total", "Em aberto", "Tratados"], rows: types.map((t) => [t.tipo, t.total, t.abertos, t.concluidos]), summary: [{ label: "Tipos com movimento", value: String(types.length) }, { label: "Total", value: String(rows.length) }], chart: { data: types.slice(0, 10), xKey: "tipo", series: [{ key: "abertos", name: "Em aberto", colorIndex: 1 }, { key: "concluidos", name: "Tratados", colorIndex: 0 }] } };
       }
       case "corresp": {
-        const rows = corr.filter((c) => inDep(c.unitId) && inPeriod(c.date));
-        return { columns: ["Referência", "Sentido", "Remetente / destinatário", "Assunto", "Data", "Unidade", "Estado"], rows: rows.map((c) => [c.reference, c.direction === "recebida" ? "Entrada" : "Saída", c.direction === "recebida" ? c.sender : c.recipient, c.subject, formatDate(c.date), dname(c.unitId), CORRESPONDENCE_STATUS[c.status].label]), summary: [{ label: "Recebidas", value: String(rows.filter((c) => c.direction === "recebida").length) }, { label: "Expedidas", value: String(rows.filter((c) => c.direction === "expedida").length) }] };
+        const rows = corr.filter((c) => (c.unitId === null ? !dep : inDep(c.unitId)) && inPeriod(c.registeredAt));
+        return { columns: ["N.º de protocolo", "Natureza", "Remetente / destinatário", "Assunto", "Data", "Unidade", "Estado"], rows: rows.map((c) => [c.protocolNumber, REGISTRY_NATURE[c.nature].label, c.direction === "entrada" ? c.sender : c.recipient, c.subject, formatDate(c.registeredAt), c.unitId ? dname(c.unitId) : "—", REGISTRY_STATUS[c.status].label]), summary: [{ label: "Entradas", value: String(rows.filter((c) => c.direction === "entrada").length) }, { label: "Saídas", value: String(rows.filter((c) => c.direction === "saida").length) }] };
       }
       case "processos": {
         const rows = procs.filter((p) => inDep(p.originUnitId) && inPeriod(p.createdAt));

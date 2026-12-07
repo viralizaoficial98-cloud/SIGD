@@ -3,8 +3,11 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { CheckSquare, CornerUpLeft, Eye, FileSignature, Forward, History, PenLine, ThumbsUp, XCircle } from "lucide-react";
+import { CheckSquare, CornerUpLeft, Eye, FileSignature, Forward, History, MessageCircleQuestion, PenLine, ThumbsUp, XCircle } from "lucide-react";
 import { ApproveSignDialog } from "@/components/signatures/approve-sign-dialog";
+import { RequestClarificationDialog } from "@/components/documents/clarification-dialogs";
+import { DocumentPreviewSheet } from "@/components/documents/document-preview-sheet";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { canSignNow } from "@/lib/signatures";
 import { APPROVAL_STATUS } from "@/config/labels";
 import { DOCUMENT_TYPES } from "@/config/document-types";
@@ -42,6 +45,8 @@ export function ApprovalsView() {
   const [q, setQ] = React.useState("");
   const [decision, setDecision] = React.useState<{ a: Approval; d: Decision } | null>(null);
   const [fwd, setFwd] = React.useState<Approval | null>(null);
+  const [preview, setPreview] = React.useState<string | null>(null);
+  const [clarify, setClarify] = React.useState<Document | null>(null);
   const [signing, setSigning] = React.useState<{ doc: Document; approvalId: string | null } | null>(null);
   const documents = useData((s) => s.documents);
   const toSign = documents.filter((d) => !approvals.some((a) => a.documentId === d.id && a.approverId === me && a.status === "pendente") && canSignNow(d, me, approvals));
@@ -77,7 +82,7 @@ export function ApprovalsView() {
       </Card>
 
       {tab === "pendentes" && toSign.length > 0 && (
-        <Card className="border-violet-200 p-4 dark:border-violet-900" data-testid="aguardam-assinatura">
+        <Card id="assinaturas" className="scroll-mt-24 border-violet-200 p-4 dark:border-violet-900" data-testid="aguardam-assinatura">
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><FileSignature className="size-4 text-violet-600" /> Aguardam a sua assinatura <Badge tone="purple">{toSign.length}</Badge></p>
           <ul className="divide-y divide-border">
             {toSign.map((d) => (
@@ -113,7 +118,13 @@ export function ApprovalsView() {
                 </div>
                 <div className="flex shrink-0 flex-col items-start gap-2 lg:items-end">
                   {a.status === "pendente" ? <DeadlineBadge deadline={a.dueAt} /> : <Badge tone={APPROVAL_STATUS[a.status].tone} dot>{APPROVAL_STATUS[a.status].label}{a.decidedAt ? ` · ${formatDateTime(a.decidedAt)}` : ""}</Badge>}
-                  {tab === "pendentes" && (
+                  {tab === "pendentes" && d.status === "aguarda_esclarecimento" && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge tone="orange" dot>Aguarda esclarecimento</Badge>
+                      <Button size="sm" variant="ghost" onClick={() => setPreview(d.id)}><Eye /> Ver</Button>
+                    </div>
+                  )}
+                  {tab === "pendentes" && d.status !== "aguarda_esclarecimento" && (
                     <div className="flex flex-wrap gap-1.5">
                       {canSignNow(d, me, approvals) ? (
                         <>
@@ -123,10 +134,12 @@ export function ApprovalsView() {
                       ) : <Button size="sm" onClick={() => setDecision({ a, d: "aprovado" })}><ThumbsUp /> Aprovar</Button>}
                       <Button size="sm" variant="outline" onClick={() => setDecision({ a, d: "devolvido" })}><CornerUpLeft /> Devolver</Button>
                       <Button size="sm" variant="destructive-outline" onClick={() => setDecision({ a, d: "rejeitado" })}><XCircle /> Rejeitar</Button>
+                      <Button size="sm" variant="ghost" onClick={() => setClarify(d)}><MessageCircleQuestion /> Esclarecimento</Button>
                       <Button size="sm" variant="ghost" onClick={() => setFwd(a)}><Forward /> Encaminhar</Button>
-                      <Button size="sm" variant="ghost" asChild><Link href={`/documentos/${d.id}`}><Eye /> Ver</Link></Button>
+                      <Button size="sm" variant="ghost" onClick={() => setPreview(d.id)} data-testid="ver-documento-aprovacao"><Eye /> Ver</Button>
                     </div>
                   )}
+                  {a.requestedById !== me && <StartChatButton employeeId={a.requestedById} documentId={d.id} processId={d.processId} size="sm" variant="ghost" label="Conversar" />}
                 </div>
               </div>
             </Card>
@@ -135,6 +148,8 @@ export function ApprovalsView() {
       </div>
       {decision && document.get(decision.a.documentId) && <DecisionDialog open onOpenChange={(v) => !v && setDecision(null)} approvalId={decision.a.id} doc={document.get(decision.a.documentId)!} initial={decision.d} />}
       <ForwardDialog approval={fwd} onClose={() => setFwd(null)} />
+      <DocumentPreviewSheet documentId={preview} onOpenChange={(v) => !v && setPreview(null)} />
+      {clarify && <RequestClarificationDialog open onOpenChange={(v) => !v && setClarify(null)} doc={clarify} />}
       {signing && <ApproveSignDialog open onOpenChange={(v) => !v && setSigning(null)} doc={documents.find((x) => x.id === signing.doc.id) ?? signing.doc} approvalId={signing.approvalId} withApproval={!!signing.approvalId} />}
     </div>
   );

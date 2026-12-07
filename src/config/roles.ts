@@ -1,111 +1,187 @@
-import type { Permission, Role, RoleId } from "@/types";
+/* ==========================================================================
+   Matriz de perfis, permissões e delegações.
 
-export const ALL_PERMISSIONS: { id: Permission; label: string; description: string }[] = [
-  { id: "visualizar", label: "Visualizar", description: "Consultar documentos e registos autorizados." },
-  { id: "criar", label: "Criar", description: "Criar documentos, processos e registos." },
-  { id: "editar", label: "Editar", description: "Alterar rascunhos e registos não bloqueados." },
-  { id: "encaminhar", label: "Encaminhar", description: "Encaminhar documentos e processos." },
-  { id: "aprovar", label: "Aprovar", description: "Aprovar documentos e etapas de processos." },
-  { id: "rejeitar", label: "Rejeitar", description: "Rejeitar ou devolver para correcção." },
-  { id: "despachar", label: "Emitir despacho", description: "Emitir despachos institucionais." },
-  { id: "arquivar", label: "Arquivar", description: "Arquivar documentos e processos concluídos." },
-  { id: "exportar", label: "Exportar", description: "Exportar relatórios e listagens." },
-  { id: "gerir_utilizadores", label: "Gerir utilizadores", description: "Criar contas, perfis e permissões." },
-  { id: "configurar_departamentos", label: "Configurar departamentos", description: "Alterar a estrutura organizacional." },
-  { id: "consultar_auditoria", label: "Consultar auditoria", description: "Consultar o registo de auditoria." },
+   - O PERFIL corresponde à posição organizacional (hierarquia da ALFA 5).
+   - As DELEGAÇÕES são responsabilidades técnicas atribuídas a pessoas
+     concretas do Secretariado ou do Gabinete de Apoio Técnico.
+   - As permissões efectivas = permissões do perfil + permissões das delegações.
+
+   Estas regras orientam a interface e os serviços locais. Não constituem
+   segurança de produção: o backend deverá aplicar a mesma matriz.
+   ========================================================================== */
+import type { Delegation, Permission, Role, RoleId } from "@/types";
+
+export type PermissionGroup = "Documentos" | "Protocolo e Correspondências" | "Processos" | "Decisão" | "Comunicação" | "Arquivo" | "Organização" | "Administração" | "Supervisão";
+
+export const ALL_PERMISSIONS: { id: Permission; label: string; description: string; group: PermissionGroup }[] = [
+  { id: "documentos.consultar", group: "Documentos", label: "Consultar", description: "Consultar os documentos autorizados pelo âmbito e pela confidencialidade." },
+  { id: "documentos.elaborar", group: "Documentos", label: "Elaborar conteúdo", description: "Elaborar documentos técnicos, pareceres, respostas e contribuições do próprio trabalho." },
+  { id: "documentos.registar", group: "Documentos", label: "Registar administrativamente", description: "Criar registos administrativos institucionais e atribuir referências." },
+  { id: "documentos.encaminhar", group: "Documentos", label: "Encaminhar", description: "Encaminhar documentos para tratamento, parecer ou decisão." },
+  { id: "protocolo.registar", group: "Protocolo e Correspondências", label: "Registar protocolo", description: "Registar protocolos de entrada e de saída." },
+  { id: "correspondencias.registar", group: "Protocolo e Correspondências", label: "Registar correspondência", description: "Registar a recepção e a expedição de correspondência." },
+  { id: "processos.consultar", group: "Processos", label: "Consultar", description: "Consultar processos autorizados." },
+  { id: "processos.iniciar", group: "Processos", label: "Iniciar", description: "Iniciar processos da própria área (requisições, pedidos)." },
+  { id: "processos.administrar", group: "Processos", label: "Administrar", description: "Gerir administrativamente processos (arquivar, reatribuir)." },
+  { id: "aprovacoes.decidir", group: "Decisão", label: "Decidir aprovações", description: "Aprovar, devolver ou rejeitar dentro das competências." },
+  { id: "assinaturas.aplicar", group: "Decisão", label: "Aplicar assinatura", description: "Assinar documentos com a própria assinatura registada." },
+  { id: "despachos.emitir", group: "Decisão", label: "Emitir despacho", description: "Emitir decisões e instruções sobre documentos submetidos." },
+  { id: "despachos.formalizar", group: "Decisão", label: "Formalizar despacho", description: "Formalizar administrativamente as decisões da Presidência." },
+  { id: "esclarecimentos.solicitar", group: "Comunicação", label: "Solicitar esclarecimento", description: "Pedir esclarecimento formal sobre um documento." },
+  { id: "esclarecimentos.responder", group: "Comunicação", label: "Responder a esclarecimento", description: "Responder a pedidos formais de esclarecimento." },
+  { id: "mensagens.comunicar", group: "Comunicação", label: "Mensagens", description: "Conversar com responsáveis e colaboradores autorizados." },
+  { id: "chamadas.iniciar", group: "Comunicação", label: "Chamadas", description: "Iniciar chamadas de voz e videochamadas." },
+  { id: "arquivo.consultar", group: "Arquivo", label: "Consultar arquivo", description: "Consultar o arquivo digital autorizado." },
+  { id: "arquivo.administrar", group: "Arquivo", label: "Administrar arquivo", description: "Arquivar documentos e organizar pastas." },
+  { id: "funcionarios.consultar", group: "Organização", label: "Consultar funcionários", description: "Consultar organograma, departamentos e funcionários." },
+  { id: "funcionarios.cadastrar", group: "Organização", label: "Cadastrar funcionários", description: "Criar e alterar o cadastro de funcionários." },
+  { id: "departamentos.administrar", group: "Organização", label: "Gerir estrutura", description: "Gerir departamentos, secções, cargos e responsáveis." },
+  { id: "utilizadores.administrar", group: "Administração", label: "Gerir utilizadores", description: "Criar, activar e desactivar contas de acesso." },
+  { id: "permissoes.administrar", group: "Administração", label: "Gerir permissões", description: "Atribuir perfis e delegações." },
+  { id: "fluxos.configurar", group: "Administração", label: "Configurar fluxos", description: "Configurar fluxos de aprovação." },
+  { id: "modelos.administrar", group: "Administração", label: "Gerir modelos", description: "Criar modelos de documentos e tipos documentais." },
+  { id: "configuracoes.administrar", group: "Administração", label: "Configurações gerais", description: "Numeração, arquivo, notificações e parâmetros gerais." },
+  { id: "relatorios.consultar", group: "Supervisão", label: "Relatórios", description: "Consultar e exportar relatórios da área." },
+  { id: "auditoria.consultar", group: "Supervisão", label: "Auditoria", description: "Consultar o registo de auditoria." },
 ];
+
+const BASE_COMMUNICATION: Permission[] = ["mensagens.comunicar", "chamadas.iniciar"];
+const BASE_CONSULT: Permission[] = ["documentos.consultar", "processos.consultar", "arquivo.consultar", "funcionarios.consultar"];
 
 export const ROLES: Record<RoleId, Role> = {
   pca: {
     id: "pca",
     name: "Presidente do Conselho de Administração",
     shortName: "PCA",
-    description: "Visão executiva global, decisão final e emissão de despachos.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "aprovar", "rejeitar", "despachar", "arquivar", "exportar", "configurar_departamentos", "consultar_auditoria"],
+    description: "Perfil executivo: supervisão, análise, decisão, aprovação, autorização e assinatura.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.encaminhar", "aprovacoes.decidir", "assinaturas.aplicar", "despachos.emitir", "esclarecimentos.solicitar", "relatorios.consultar"],
     maxConfidentiality: 5,
-    responsibilities: ["Aprovação final de documentos estratégicos", "Emissão de despachos", "Acompanhamento do desempenho organizacional", "Presidência do Conselho de Administração"],
+    responsibilities: ["Decisão final nos assuntos de maior relevância", "Aprovação, autorização e assinatura", "Emissão de despachos e instruções", "Supervisão do desempenho organizacional"],
   },
   admin_af: {
     id: "admin_af",
     name: "Administrador de Administração e Finanças",
     shortName: "Administrador AF",
-    description: "Gestão do pelouro de Administração e Finanças.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "aprovar", "rejeitar", "despachar", "arquivar", "exportar"],
+    description: "Administração executiva do pelouro de Administração e Finanças.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.encaminhar", "aprovacoes.decidir", "assinaturas.aplicar", "despachos.emitir", "esclarecimentos.solicitar", "esclarecimentos.responder", "relatorios.consultar"],
     maxConfidentiality: 4,
-    responsibilities: ["Aprovação de despesas e contratos do pelouro", "Supervisão de Finanças, RH, Património e Comercial", "Pareceres financeiros"],
+    responsibilities: ["Aprovação e autorização no pelouro", "Supervisão de Finanças, RH, Património e Comercial", "Encaminhamento à Presidência"],
   },
   admin_op: {
     id: "admin_op",
     name: "Administrador da Área Operativa",
     shortName: "Administrador AO",
-    description: "Gestão do pelouro operativo.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "aprovar", "rejeitar", "despachar", "arquivar", "exportar"],
+    description: "Administração executiva do pelouro operativo.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.encaminhar", "aprovacoes.decidir", "assinaturas.aplicar", "despachos.emitir", "esclarecimentos.solicitar", "esclarecimentos.responder", "relatorios.consultar"],
     maxConfidentiality: 4,
-    responsibilities: ["Aprovação de relatórios operacionais", "Supervisão das operações, valores e alarmes e CENFORSEG", "Tratamento de ocorrências"],
+    responsibilities: ["Aprovação de relatórios e pedidos operacionais", "Supervisão de Operações, Valores e Alarmes e CENFORSEG", "Encaminhamento à Presidência"],
   },
   admin_indep: {
     id: "admin_indep",
     name: "Administrador Independente",
     shortName: "Adm. Independente",
-    description: "Fiscalização e aconselhamento não executivo.",
-    permissions: ["visualizar", "encaminhar", "exportar"],
+    description: "Membro não executivo do Conselho: acompanhamento, consulta e recomendações.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "esclarecimentos.solicitar", "esclarecimentos.responder", "relatorios.consultar"],
     maxConfidentiality: 3,
-    responsibilities: ["Acompanhamento de deliberações do Conselho", "Consulta de relatórios de gestão", "Emissão de recomendações"],
+    responsibilities: ["Acompanhamento das deliberações do Conselho", "Consulta de relatórios de gestão", "Emissão de recomendações"],
   },
   chefe_dep: {
     id: "chefe_dep",
     name: "Chefe de Departamento",
     shortName: "Chefe de Departamento",
-    description: "Gestão documental e de processos do departamento.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "aprovar", "rejeitar", "arquivar", "exportar"],
+    description: "Análise técnica, pareceres, encaminhamento e decisão no âmbito do departamento.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.elaborar", "documentos.encaminhar", "processos.iniciar", "aprovacoes.decidir", "assinaturas.aplicar", "esclarecimentos.solicitar", "esclarecimentos.responder", "relatorios.consultar"],
     maxConfidentiality: 4,
-    responsibilities: ["Validação de documentos do departamento", "Distribuição de tarefas", "Emissão de pareceres", "Controlo de prazos"],
+    responsibilities: ["Análise e parecer técnico", "Encaminhamento aos superiores", "Resposta a pedidos de esclarecimento", "Controlo de prazos do departamento"],
   },
   chefe_sec: {
     id: "chefe_sec",
     name: "Chefe de Secção",
     shortName: "Chefe de Secção",
-    description: "Coordenação operacional da secção.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "aprovar", "rejeitar", "arquivar"],
+    description: "Coordenação técnica da secção e encaminhamento para a chefia.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.elaborar", "documentos.encaminhar", "processos.iniciar", "aprovacoes.decidir", "assinaturas.aplicar", "esclarecimentos.solicitar", "esclarecimentos.responder"],
     maxConfidentiality: 3,
-    responsibilities: ["Tratamento de documentos da secção", "Acompanhamento de tarefas da equipa", "Encaminhamento para a chefia"],
+    responsibilities: ["Tratamento técnico dos documentos da secção", "Acompanhamento da equipa", "Encaminhamento para a chefia"],
   },
   secretariado: {
     id: "secretariado",
     name: "Secretariado",
     shortName: "Secretariado",
-    description: "Protocolo, correspondência e agenda executiva.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar", "arquivar"],
+    description: "Apoio directo à Presidência: agenda, expediente e acompanhamento documental.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.elaborar", "documentos.encaminhar", "esclarecimentos.responder", "relatorios.consultar"],
     maxConfidentiality: 3,
-    responsibilities: ["Registo de correspondência", "Protocolo de entrada e saída", "Distribuição documental", "Gestão da agenda e das reuniões"],
+    responsibilities: ["Apoio administrativo à Presidência", "Acompanhamento de respostas e prazos", "Organização documental"],
   },
   funcionario: {
     id: "funcionario",
-    name: "Funcionário",
-    shortName: "Funcionário",
-    description: "Elaboração e tratamento de documentos atribuídos.",
-    permissions: ["visualizar", "criar", "editar", "encaminhar"],
+    name: "Técnico / Funcionário",
+    shortName: "Técnico",
+    description: "Elaboração e tratamento dos documentos atribuídos.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "documentos.elaborar", "documentos.encaminhar", "processos.iniciar", "esclarecimentos.responder"],
     maxConfidentiality: 2,
-    responsibilities: ["Elaboração de documentos", "Tratamento de tarefas atribuídas", "Submissão de requisições"],
+    responsibilities: ["Elaboração de documentos técnicos", "Tratamento das tarefas atribuídas", "Submissão de requisições"],
   },
   auditor: {
     id: "auditor",
     name: "Auditor Interno",
     shortName: "Auditor",
-    description: "Consulta independente para efeitos de auditoria (apenas leitura).",
-    permissions: ["visualizar", "exportar", "consultar_auditoria"],
+    description: "Gabinete de Apoio Técnico — consulta independente para efeitos de auditoria.",
+    permissions: [...BASE_CONSULT, ...BASE_COMMUNICATION, "esclarecimentos.responder", "relatorios.consultar", "auditoria.consultar"],
     maxConfidentiality: 4,
-    responsibilities: ["Consulta do histórico de operações", "Verificação de conformidade", "Elaboração de relatórios de auditoria"],
+    responsibilities: ["Consulta do histórico de operações", "Verificação de conformidade", "Relatórios de auditoria"],
   },
-  admin_sistema: {
-    id: "admin_sistema",
-    name: "Administrador de Sistema",
-    shortName: "Admin. Sistema",
-    description: "Administração técnica da plataforma, sem acesso automático a conteúdos confidenciais.",
-    permissions: ["visualizar", "gerir_utilizadores", "configurar_departamentos", "consultar_auditoria", "exportar"],
+  apoio_tecnico: {
+    id: "apoio_tecnico",
+    name: "Técnico do Gabinete de Apoio Técnico",
+    shortName: "Apoio Técnico",
+    description: "Apoio técnico à Presidência. Sem acesso automático a conteúdos confidenciais.",
+    permissions: ["documentos.consultar", "funcionarios.consultar", ...BASE_COMMUNICATION, "documentos.elaborar", "esclarecimentos.responder"],
     maxConfidentiality: 1,
-    responsibilities: ["Gestão de contas e perfis", "Configuração da estrutura e parâmetros", "Monitorização técnica da plataforma"],
+    responsibilities: ["Apoio técnico especializado", "Suporte aos utilizadores"],
   },
 };
 
-export const ROLE_ORDER: RoleId[] = ["pca", "admin_af", "admin_op", "admin_indep", "chefe_dep", "chefe_sec", "secretariado", "funcionario", "auditor", "admin_sistema"];
+export const ROLE_ORDER: RoleId[] = ["pca", "admin_af", "admin_op", "admin_indep", "chefe_dep", "chefe_sec", "secretariado", "auditor", "apoio_tecnico", "funcionario"];
+
+/** Unidades onde as delegações técnicas podem ser atribuídas (apoio directo à Presidência). */
+export const DELEGATION_UNITS = ["sec", "gat", "jur", "aud", "hsst", "ti"] as const;
+
+export const DELEGATIONS: Record<Delegation, { id: Delegation; name: string; description: string; permissions: Permission[]; responsibilities: string[] }> = {
+  secretario_autorizado: {
+    id: "secretario_autorizado",
+    name: "Secretário autorizado",
+    description: "Registo oficial de protocolo e correspondência, referências, encaminhamento e formalização das decisões.",
+    permissions: ["protocolo.registar", "correspondencias.registar", "documentos.registar", "documentos.encaminhar", "despachos.formalizar", "arquivo.administrar", "processos.administrar"],
+    responsibilities: ["Registar protocolos e correspondências", "Digitalizar e carregar documentos institucionais", "Atribuir referências e encaminhar", "Formalizar decisões administrativas do PCA", "Acompanhar respostas", "Arquivo administrativo"],
+  },
+  administracao_plataforma: {
+    id: "administracao_plataforma",
+    name: "Administração da plataforma",
+    description: "Administração operacional da plataforma. Não confere autoridade para aprovar documentos de outros responsáveis.",
+    permissions: ["utilizadores.administrar", "permissoes.administrar", "funcionarios.cadastrar", "departamentos.administrar", "fluxos.configurar", "modelos.administrar", "configuracoes.administrar", "auditoria.consultar"],
+    responsibilities: ["Utilizadores, perfis e permissões", "Funcionários, departamentos e cargos", "Fluxos de aprovação, modelos e tipos documentais", "Numeração, arquivo e notificações", "Consulta da auditoria"],
+  },
+};
+
+/** Permissões efectivas de um utilizador (perfil + delegações). */
+export function effectivePermissions(roleId: RoleId, delegations: readonly Delegation[] = []): Set<Permission> {
+  const set = new Set<Permission>(ROLES[roleId].permissions);
+  for (const d of delegations) DELEGATIONS[d].permissions.forEach((p) => set.add(p));
+  return set;
+}
+
+/* ---------- Categorias simplificadas do ecrã de entrada ---------- */
+
+export type LoginGroupId = "pca" | "secretariado_gat" | "executivo" | "chefia" | "tecnico";
+
+export const LOGIN_GROUPS: { id: LoginGroupId; title: string; description: string; roles: RoleId[] }[] = [
+  { id: "pca", title: "Presidente do Conselho de Administração", description: "Supervisão, decisão, aprovação e assinatura.", roles: ["pca"] },
+  { id: "secretariado_gat", title: "Secretariado e Gabinete de Apoio Técnico", description: "Registo, encaminhamento e administração da plataforma.", roles: ["secretariado", "apoio_tecnico", "auditor"] },
+  { id: "executivo", title: "Administrador Executivo", description: "Análise, aprovação e autorização no pelouro.", roles: ["admin_af", "admin_op", "admin_indep"] },
+  { id: "chefia", title: "Chefe de Departamento", description: "Análise técnica, pareceres e encaminhamento.", roles: ["chefe_dep", "chefe_sec"] },
+  { id: "tecnico", title: "Técnico / Funcionário", description: "Elaboração e tratamento de documentos atribuídos.", roles: ["funcionario"] },
+];
+
+export function loginGroupOf(roleId: RoleId): LoginGroupId {
+  return LOGIN_GROUPS.find((g) => g.roles.includes(roleId))!.id;
+}

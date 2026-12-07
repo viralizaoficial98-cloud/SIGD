@@ -36,7 +36,7 @@ export default function ComunicacaoPage() {
   const [type, setType] = React.useState("");
   const [expanded, setExpanded] = React.useState<string | null>(null);
   const [newOpen, setNewOpen] = React.useState(false);
-  const canPublish = !["funcionario", "auditor", "admin_sistema"].includes(ctx.role.id);
+  const canPublish = !["funcionario", "auditor", "apoio_tecnico"].includes(ctx.role.id);
 
   const audienceSize = React.useCallback((a: Announcement) => {
     if (a.audience.kind === "empresa") return employees.length;
@@ -108,7 +108,7 @@ function PublishDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v
     if (stripHtml(f.body).trim().length < 10) { toast.error("Escreva o conteúdo do comunicado."); return; }
     if (f.audience !== "empresa" && !f.unitId) { toast.error("Seleccione a unidade destinatária."); return; }
     services.communication.publish({ type: f.type, title: f.title.trim(), body: f.body, audience: { kind: f.audience, ids: f.audience === "empresa" ? [] : [f.unitId] }, priority: f.priority, pinned: f.pinned });
-    toast.success("Comunicado publicado", { description: "Os destinatários foram notificados (simulação)." });
+    toast.success("Comunicado publicado", { description: "Os destinatários foram notificados." });
     onOpenChange(false);
     setF({ ...f, title: "", body: "" });
   };

@@ -7,8 +7,7 @@ import { RichEditor } from "@/components/editor/rich-editor";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
-import { uid } from "@/lib/utils/random";
-import { mutate } from "@/stores/data-store";
+import { services } from "@/services";
 import type { DocumentTemplate, DocumentTypeId } from "@/types";
 
 export function TemplateEditor({ tpl, onClose }: { tpl: DocumentTemplate | null; onClose: () => void }) {
@@ -17,11 +16,7 @@ export function TemplateEditor({ tpl, onClose }: { tpl: DocumentTemplate | null;
   const save = () => {
     if (!v) return;
     if (v.name.trim().length < 3) { toast.error("Indique o nome do modelo."); return; }
-    mutate((d) => {
-      const now = new Date().toISOString();
-      if (v.id) { const t = d.templates.find((x) => x.id === v.id); if (t) Object.assign(t, { ...v, updatedAt: now }); }
-      else d.templates.unshift({ ...v, id: uid("tpl"), updatedAt: now });
-    });
+    try { services.administration.saveTemplate(v); } catch (e) { toast.error((e as Error).message); return; }
     toast.success(v.id ? "Modelo actualizado" : "Modelo criado");
     onClose();
   };

@@ -14,7 +14,7 @@ describe("indicadores de gestão", () => {
   });
 
   it("KPIs executivos coerentes com os dados", () => {
-    const k = executiveKpis({ documents: data.documents, processes: data.processes, correspondences: data.correspondences, contracts: data.contracts, pendingApprovals: 3, now: NOW });
+    const k = executiveKpis({ documents: data.documents, processes: data.processes, registries: data.registries, contracts: data.contracts, pendingApprovals: 3, now: NOW });
     expect(k.totalDocuments).toBe(data.documents.length);
     expect(k.overdueDocuments).toBe(data.documents.filter((d) => isDocOverdue(d, NOW)).length);
     expect(k.pendingApprovals).toBe(3);

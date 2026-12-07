@@ -8,20 +8,20 @@ import { NAVIGATION } from "@/config/navigation";
 import { Highlight } from "@/components/common/search-input";
 import { Kbd } from "@/components/ui/misc";
 import { useAccess } from "@/hooks/use-access";
-import { useVisibleContracts, useVisibleCorrespondences, useVisibleDocuments, useVisibleMeetings, useVisibleProcesses } from "@/hooks/use-visible";
+import { useVisibleContracts, useVisibleRegistries, useVisibleDocuments, useVisibleMeetings, useVisibleProcesses } from "@/hooks/use-visible";
 import { canAccessRoute } from "@/lib/permissions";
 import { cn } from "@/lib/utils/cn";
 import { normalize } from "@/lib/utils/format";
 import { useData } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
 
-type Cat = "todos" | "documentos" | "processos" | "contratos" | "correspondencias" | "funcionarios" | "departamentos" | "reunioes" | "tarefas";
+type Cat = "todos" | "documentos" | "processos" | "contratos" | "registos" | "funcionarios" | "departamentos" | "reunioes" | "tarefas";
 const CATS: { id: Cat; label: string; icon: LucideIcon }[] = [
   { id: "todos", label: "Tudo", icon: Search },
   { id: "documentos", label: "Documentos", icon: FileText },
   { id: "processos", label: "Processos", icon: FolderKanban },
   { id: "contratos", label: "Contratos", icon: FileSignature },
-  { id: "correspondencias", label: "Correspondências", icon: Mail },
+  { id: "registos", label: "Protocolo e Correspondências", icon: Mail },
   { id: "funcionarios", label: "Funcionários", icon: Users },
   { id: "departamentos", label: "Departamentos", icon: Building2 },
   { id: "reunioes", label: "Reuniões", icon: CalendarDays },
@@ -36,7 +36,7 @@ export function useGlobalSearch(query: string, cat: Cat) {
   const documents = useVisibleDocuments();
   const processes = useVisibleProcesses();
   const contracts = useVisibleContracts();
-  const correspondences = useVisibleCorrespondences();
+  const registries = useVisibleRegistries();
   const meetings = useVisibleMeetings();
   const employees = useData((s) => s.employees);
   const units = useData((s) => s.units);
@@ -50,13 +50,13 @@ export function useGlobalSearch(query: string, cat: Cat) {
     if (want("documentos")) documents.filter((d) => m(d.reference, d.title, d.keywords.join(" "), d.category)).slice(0, 8).forEach((d) => out.push({ id: d.id, cat: "documentos", title: d.title, subtitle: d.reference, href: `/documentos/${d.id}` }));
     if (want("processos")) processes.filter((p) => m(p.reference, p.subject, p.type)).slice(0, 6).forEach((p) => out.push({ id: p.id, cat: "processos", title: p.subject, subtitle: `${p.reference} · ${p.type}`, href: `/processos/${p.id}` }));
     if (want("contratos") && canAccessRoute(ctx, "/contratos")) contracts.filter((c) => m(c.number, c.entity, c.object)).slice(0, 5).forEach((c) => out.push({ id: c.id, cat: "contratos", title: `${c.entity} — ${c.object}`, subtitle: c.number, href: `/contratos/${c.id}` }));
-    if (want("correspondencias")) correspondences.filter((c) => m(c.reference, c.subject, c.sender, c.recipient)).slice(0, 5).forEach((c) => out.push({ id: c.id, cat: "correspondencias", title: c.subject, subtitle: `${c.reference} · ${c.sender}`, href: `/correspondencias/${c.id}` }));
+    if (want("registos") && canAccessRoute(ctx, "/protocolo-correspondencias")) registries.filter((c) => m(c.protocolNumber, c.reference, c.subject, c.sender, c.recipient)).slice(0, 5).forEach((c) => out.push({ id: c.id, cat: "registos", title: c.subject, subtitle: `${c.protocolNumber} · ${c.direction === "entrada" ? c.sender : c.recipient}`, href: `/protocolo-correspondencias/${c.id}` }));
     if (want("funcionarios")) employees.filter((e) => m(e.name, e.number, e.position)).slice(0, 5).forEach((e) => out.push({ id: e.id, cat: "funcionarios", title: e.name, subtitle: `${e.number} · ${e.position}`, href: `/funcionarios/${e.id}` }));
     if (want("departamentos")) units.filter((u) => m(u.name, u.code, u.shortName)).slice(0, 5).forEach((u) => out.push({ id: u.id, cat: "departamentos", title: u.name, subtitle: u.code, href: `/departamentos/${u.id}` }));
     if (want("reunioes") && canAccessRoute(ctx, "/reunioes")) meetings.filter((r) => m(r.title, r.kind)).slice(0, 4).forEach((r) => out.push({ id: r.id, cat: "reunioes", title: r.title, subtitle: r.kind, href: `/reunioes/${r.id}` }));
     if (want("tarefas")) tasks.filter((t) => (t.assigneeId === ctx?.employee.id || t.createdById === ctx?.employee.id || ["pca", "chefe_dep", "admin_af", "admin_op"].includes(ctx?.role.id ?? "")) && m(t.title)).slice(0, 4).forEach((t) => out.push({ id: t.id, cat: "tarefas", title: t.title, subtitle: "Tarefa", href: `/tarefas?tarefa=${t.id}` }));
     return out;
-  }, [query, cat, ctx, documents, processes, contracts, correspondences, meetings, employees, units, tasks]);
+  }, [query, cat, ctx, documents, processes, contracts, registries, meetings, employees, units, tasks]);
 }
 
 export function CommandPalette() {

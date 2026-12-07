@@ -1,19 +1,41 @@
 /* Efeitos transversais das operações simuladas: auditoria, notificações,
    caixa de entrada, histórico e numeração. */
 import { DOCUMENT_TYPES } from "@/config/document-types";
-import { ROLES } from "@/config/roles";
+import { effectivePermissions, ROLES } from "@/config/roles";
 import { getDepartmentOf } from "@/lib/org";
 import { uid } from "@/lib/utils/random";
-import { getData, type DataState } from "@/stores/data-store";
+import { getData, useData, type DataState } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
-import type { AuditAction, AuditLog, DocumentTypeId, HistoryEntry, InboxItem, NotificationType } from "@/types";
+import type { AuditAction, AuditLog, DocumentTypeId, HistoryEntry, InboxItem, NotificationType, Permission } from "@/types";
 
 export function currentActor() {
   const data = getData();
   const userId = useSession.getState().userId;
   const user = data.users.find((u) => u.id === userId) ?? data.users[0];
   const employee = data.employees.find((e) => e.id === user.employeeId)!;
-  return { user, employee, role: ROLES[user.roleId] };
+  return { user, employee, role: ROLES[user.roleId], permissions: effectivePermissions(user.roleId, user.delegations) };
+}
+
+/** Erro de permissão funcional (a matriz é aplicada também nos serviços locais). */
+export class PermissionError extends Error {
+  constructor(message = "Operação não permitida para o seu perfil.") {
+    super(message);
+    this.name = "PermissionError";
+  }
+}
+
+/**
+ * Garante que o utilizador actual possui pelo menos uma das permissões indicadas.
+ * Regista a tentativa recusada na auditoria e lança PermissionError.
+ */
+export function assertCan(permissions: Permission | Permission[], message?: string) {
+  const list = Array.isArray(permissions) ? permissions : [permissions];
+  const actor = currentActor();
+  if (list.some((p) => actor.permissions.has(p))) return actor;
+  useData.setState((d) => {
+    d.auditLogs.unshift({ id: uid("aud"), at: nowIso(), actorId: actor.employee.id, roleId: actor.user.roleId, unitId: actor.employee.unitId, action: "acesso_negado", entityType: "sessao", entityId: null, entityLabel: `Operação recusada (${list.join(", ")})`, result: "negado", ip: "10.20.0.15", details: "Operação recusada pela matriz de permissões." });
+  });
+  throw new PermissionError(message);
 }
 
 export function nowIso() {
@@ -24,7 +46,7 @@ export function historyEntry(actorId: string, kind: HistoryEntry["kind"], action
   return { id: uid("h"), at: nowIso(), actorId, kind, action, description };
 }
 
-export function pushAudit(d: DataState, action: AuditAction, entityType: AuditLog["entityType"], entityId: string | null, entityLabel: string, result: AuditLog["result"] = "sucesso", details = "Operação registada (simulação).") {
+export function pushAudit(d: DataState, action: AuditAction, entityType: AuditLog["entityType"], entityId: string | null, entityLabel: string, result: AuditLog["result"] = "sucesso", details = "Operação registada.") {
   const { employee, user } = currentActor();
   d.auditLogs.unshift({ id: uid("aud"), at: nowIso(), actorId: employee.id, roleId: user.roleId, unitId: employee.unitId, action, entityType, entityId, entityLabel, result, ip: "10.20.0.15", details });
 }

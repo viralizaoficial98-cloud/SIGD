@@ -1,6 +1,6 @@
 import type {
-  ApprovalStatus, Confidentiality, ContractStatus, ContractType, CorrespondenceStatus, DocumentStatus,
-  MeetingStatus, NotificationType, Priority, ProcessStatus, TaskStatus, AuditAction, AnnouncementType, InboxState,
+  ApprovalStatus, Confidentiality, ContractStatus, ContractType, DocumentStatus, RegistryNature, RegistryStatus,
+  MeetingStatus, NotificationType, Priority, ProcessStatus, TaskStatus, AuditAction, AnnouncementType, InboxState, InboxItem,
 } from "@/types";
 
 export type Tone = "neutral" | "brand" | "success" | "warning" | "danger" | "info" | "muted" | "sky" | "blue" | "purple" | "orange" | "lime" | "green" | "dark";
@@ -11,6 +11,7 @@ export const DOCUMENT_STATUS: Record<DocumentStatus, { label: string; tone: Tone
   em_analise: { label: "Em análise", tone: "blue" },
   a_aguardar_parecer: { label: "Aguarda parecer", tone: "blue" },
   a_aguardar_aprovacao: { label: "Aguarda aprovação", tone: "warning" },
+  aguarda_esclarecimento: { label: "Aguarda esclarecimento", tone: "orange" },
   devolvido: { label: "Devolvido", tone: "orange" },
   a_aguardar_assinatura: { label: "Aguarda assinatura", tone: "purple" },
   aprovado: { label: "Aprovado", tone: "lime" },
@@ -56,14 +57,26 @@ export const CONFIDENTIALITY: Record<Confidentiality, { label: string; short: st
   5: { label: "Altamente confidencial", short: "N5", tone: "danger", description: "PCA e intervenientes designados." },
 };
 
-export const CORRESPONDENCE_STATUS: Record<CorrespondenceStatus, { label: string; tone: Tone }> = {
-  rascunho: { label: "Rascunho", tone: "muted" },
-  pendente: { label: "Pendente", tone: "warning" },
-  em_tratamento: { label: "Em tratamento", tone: "info" },
-  respondida: { label: "Respondida", tone: "brand" },
-  concluida: { label: "Concluída", tone: "success" },
-  arquivada: { label: "Arquivada", tone: "muted" },
+export const REGISTRY_STATUS: Record<RegistryStatus, { label: string; tone: Tone }> = {
+  pendente_encaminhamento: { label: "Pendente de encaminhamento", tone: "warning" },
+  registado: { label: "Registado", tone: "sky" },
+  em_tratamento: { label: "Em tratamento", tone: "blue" },
+  aguarda_resposta: { label: "Aguarda resposta", tone: "orange" },
+  respondido: { label: "Respondido", tone: "brand" },
+  expedido: { label: "Expedido", tone: "lime" },
+  concluido: { label: "Concluído", tone: "success" },
+  arquivado: { label: "Arquivado", tone: "dark" },
 };
+
+export const REGISTRY_NATURE: Record<RegistryNature, { label: string; short: string; direction: "entrada" | "saida" }> = {
+  protocolo_entrada: { label: "Protocolo de Entrada", short: "Entrada", direction: "entrada" },
+  protocolo_saida: { label: "Protocolo de Saída", short: "Saída", direction: "saida" },
+  correspondencia_recebida: { label: "Correspondência Recebida", short: "Recebida", direction: "entrada" },
+  correspondencia_expedida: { label: "Correspondência Expedida", short: "Expedida", direction: "saida" },
+};
+
+/** Estados considerados concluídos (tratamento terminado). */
+export const REGISTRY_DONE: RegistryStatus[] = ["respondido", "expedido", "concluido", "arquivado"];
 
 export const CONTRACT_STATUS: Record<ContractStatus, { label: string; tone: Tone }> = {
   rascunho: { label: "Rascunho", tone: "muted" },
@@ -112,6 +125,18 @@ export const MEETING_STATUS: Record<MeetingStatus, { label: string; tone: Tone }
   cancelada: { label: "Cancelada", tone: "muted" },
 };
 
+/** Natureza do item da caixa de entrada e acção solicitada ao destinatário. */
+export const INBOX_KIND: Record<InboxItem["kind"], { label: string; tone: Tone; action: string }> = {
+  encaminhamento: { label: "Encaminhado", tone: "brand", action: "Tratar o documento" },
+  aprovacao: { label: "Aprovação", tone: "warning", action: "Aprovar ou devolver" },
+  assinatura: { label: "Assinatura", tone: "purple", action: "Assinar" },
+  parecer: { label: "Parecer", tone: "info", action: "Emitir parecer" },
+  esclarecimento: { label: "Esclarecimento", tone: "orange", action: "Responder ao esclarecimento" },
+  despacho: { label: "Despacho", tone: "blue", action: "Cumprir o despacho" },
+  conhecimento: { label: "Conhecimento", tone: "neutral", action: "Tomar conhecimento" },
+  devolucao: { label: "Devolvido", tone: "danger", action: "Corrigir e reenviar" },
+};
+
 export const INBOX_STATE: Record<InboxState, { label: string; tone: Tone }> = {
   a_tratar: { label: "A tratar", tone: "warning" },
   aguardar_resposta: { label: "A aguardar resposta", tone: "info" },
@@ -131,6 +156,8 @@ export const NOTIFICATION_TYPE: Record<NotificationType, { label: string; tone: 
   nova_tarefa: { label: "Nova tarefa", tone: "brand" },
   nova_reuniao: { label: "Nova reunião", tone: "info" },
   comunicado: { label: "Comunicado interno", tone: "neutral" },
+  nova_mensagem: { label: "Nova mensagem", tone: "brand" },
+  esclarecimento: { label: "Pedido de esclarecimento", tone: "orange" },
 };
 
 export const AUDIT_ACTION: Record<AuditAction, { label: string; tone: Tone }> = {

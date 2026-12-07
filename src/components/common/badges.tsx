@@ -1,14 +1,14 @@
 import { AlertTriangle, ArrowDown, ArrowUp, Clock, Lock, Minus, ShieldAlert, ShieldCheck, Flame } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { APPROVAL_STATUS, CONFIDENTIALITY, CONTRACT_STATUS, CORRESPONDENCE_STATUS, DOCUMENT_STATUS, MEETING_STATUS, PRIORITY, PROCESS_STATUS, TASK_STATUS } from "@/config/labels";
+import { APPROVAL_STATUS, CONFIDENTIALITY, CONTRACT_STATUS, REGISTRY_STATUS, DOCUMENT_STATUS, MEETING_STATUS, PRIORITY, PROCESS_STATUS, TASK_STATUS } from "@/config/labels";
 import { deadlineLabel, deadlineState } from "@/lib/utils/dates";
 import { cn } from "@/lib/utils/cn";
-import type { ApprovalStatus, Confidentiality, ContractStatus, CorrespondenceStatus, DocumentStatus, MeetingStatus, Priority, ProcessStatus, TaskStatus } from "@/types";
+import type { ApprovalStatus, Confidentiality, ContractStatus, RegistryStatus, DocumentStatus, MeetingStatus, Priority, ProcessStatus, TaskStatus } from "@/types";
 
-type Kind = "document" | "process" | "contract" | "correspondence" | "task" | "approval" | "meeting";
-const MAP = { document: DOCUMENT_STATUS, process: PROCESS_STATUS, contract: CONTRACT_STATUS, correspondence: CORRESPONDENCE_STATUS, task: TASK_STATUS, approval: APPROVAL_STATUS, meeting: MEETING_STATUS } as const;
+type Kind = "document" | "process" | "contract" | "registry" | "task" | "approval" | "meeting";
+const MAP = { document: DOCUMENT_STATUS, process: PROCESS_STATUS, contract: CONTRACT_STATUS, registry: REGISTRY_STATUS, task: TASK_STATUS, approval: APPROVAL_STATUS, meeting: MEETING_STATUS } as const;
 
-export function StatusBadge({ status, kind = "document", className }: { status: DocumentStatus | ProcessStatus | ContractStatus | CorrespondenceStatus | TaskStatus | ApprovalStatus | MeetingStatus; kind?: Kind; className?: string }) {
+export function StatusBadge({ status, kind = "document", className }: { status: DocumentStatus | ProcessStatus | ContractStatus | RegistryStatus | TaskStatus | ApprovalStatus | MeetingStatus; kind?: Kind; className?: string }) {
   const info = (MAP[kind] as Record<string, { label: string; tone: Parameters<typeof Badge>[0]["tone"] }>)[status] ?? { label: status, tone: "neutral" };
   return <Badge tone={info.tone} dot className={className}>{info.label}</Badge>;
 }

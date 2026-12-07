@@ -77,13 +77,16 @@ describe("assinaturas (memória do navegador)", () => {
     services.signatures.approveAndSign(id, { approvalId: pendingApproval(id)!.id, signatureOwnerId: "emp-adm-af", confirmed: true });
     as("u-pca");
     services.signatures.approveAndSign(id, { signatureOwnerId: "emp-pca", confirmed: true });
+    as("u-chefe-rh");
     const before = JSON.stringify(doc(id));
     expect(() => services.documents.update(id, { title: "Título alterado" })).toThrow();
     expect(() => services.documents.rename(id, "Outro título")).toThrow();
     expect(() => services.documents.addAttachments(id, [])).toThrow(/assinado/);
     expect(() => services.documents.removeAttachment(id, "x")).toThrow();
     expect(() => services.signatures.setFlow(id, [{ label: "Aprovado por", signerId: "emp-pca" }])).toThrow(/assinado/);
+    as("u-pca");
     expect(() => services.signatures.approveAndSign(id, { signatureOwnerId: "emp-pca", confirmed: true })).toThrow();
+    expect(() => services.documents.addAttachments(id, [])).toThrow();
     expect(JSON.stringify(doc(id))).toBe(before);
   });
 

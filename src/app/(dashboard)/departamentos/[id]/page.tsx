@@ -48,7 +48,7 @@ export default function DepartamentoPage() {
   const uDocs = docs.filter((d) => ids.has(d.unitId));
   const uProcs = procs.filter((p) => ids.has(p.originUnitId));
   const uTasks = tasks.filter((t) => ids.has(t.unitId));
-  const manage = can(ctx, "configurar_departamentos");
+  const manage = can(ctx, "departamentos.administrar");
   const compliance = Math.round(complianceRate(uDocs));
 
   return (

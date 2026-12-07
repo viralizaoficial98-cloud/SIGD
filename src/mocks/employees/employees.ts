@@ -21,11 +21,12 @@ interface KeyPerson {
 export const KEY_PEOPLE: KeyPerson[] = [
   { id: "emp-pca", name: "Augusto Manuel Fernandes", position: "Presidente do Conselho de Administração", unitId: "pca", roleId: "pca", headOf: "pca", supervisorId: null },
   { id: "emp-sec", name: "Teresa Kiala Domingos", position: "Secretária Executiva", unitId: "sec", roleId: "secretariado", headOf: "sec", supervisorId: "emp-pca" },
+  { id: "emp-sec-ass", name: "Graça Muhongo Tavares", position: "Assistente Administrativa do Secretariado", unitId: "sec", roleId: "secretariado", supervisorId: "emp-sec" },
   { id: "emp-gat", name: "Paulo Sebastião Neto", position: "Coordenador do Gabinete de Apoio Técnico", unitId: "gat", roleId: "chefe_dep", headOf: "gat", supervisorId: "emp-pca" },
   { id: "emp-jur", name: "Luzia Mbala Correia", position: "Assessora Jurídica", unitId: "jur", roleId: "chefe_dep", headOf: "jur", supervisorId: "emp-gat" },
   { id: "emp-aud", name: "Hélder Cassoma Tavares", position: "Auditor Interno Chefe", unitId: "aud", roleId: "auditor", headOf: "aud", supervisorId: "emp-gat" },
   { id: "emp-hsst", name: "Marta Ngola Pires", position: "Responsável de HSST", unitId: "hsst", roleId: "chefe_dep", headOf: "hsst", supervisorId: "emp-gat" },
-  { id: "emp-ti", name: "Nelson Kapinga Lopes", position: "Responsável de Tecnologias de Informação", unitId: "ti", roleId: "admin_sistema", headOf: "ti", supervisorId: "emp-gat" },
+  { id: "emp-ti", name: "Nelson Kapinga Lopes", position: "Responsável de Tecnologias de Informação", unitId: "ti", roleId: "apoio_tecnico", headOf: "ti", supervisorId: "emp-gat" },
   { id: "emp-ai1", name: "Joaquim Bento Lukamba", position: "Administrador Independente", unitId: "ai", roleId: "admin_indep", headOf: "ai", supervisorId: "emp-pca" },
   { id: "emp-ai2", name: "Esperança Nzinga Matos", position: "Administradora Independente", unitId: "ai", roleId: "admin_indep", supervisorId: "emp-pca" },
   { id: "emp-adm-af", name: "Isabel Cristina Sambo", position: "Administradora de Administração e Finanças", unitId: "af", roleId: "admin_af", headOf: "af", supervisorId: "emp-pca" },

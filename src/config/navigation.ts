@@ -1,22 +1,26 @@
 import {
   Archive, BarChart3, FolderOpen, Bell, BookMarked, Building2, CalendarDays, CheckSquare, ClipboardList, FileSignature, FileText, FolderKanban,
-  Inbox, LayoutDashboard, LayoutTemplate, ListChecks, Mail, Megaphone, Network, ScrollText, Settings, ShieldCheck, Star, Stamp, TrendingUp,
+  Inbox, LayoutDashboard, LayoutTemplate, ListChecks, Megaphone, MessageSquareText, Network, ScrollText, Settings, ShieldCheck, Star, Stamp, TrendingUp,
   Users, Workflow, type LucideIcon,
 } from "lucide-react";
 import type { RoleId } from "@/types";
 
-export type BadgeKey = "inbox" | "notifications" | "approvals" | "tasks" | "protocol" | "correspondence" | "processes" | "contracts";
+export type BadgeKey = "inbox" | "notifications" | "approvals" | "tasks" | "registry" | "messages" | "processes" | "contracts";
 
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
   badge?: BadgeKey;
+  /** Perfis para os quais a entrada não é apresentada no menu. */
+  hideFor?: RoleId[];
   children?: { label: string; href: string }[];
 }
 
 export interface NavGroup {
   label: string;
+  /** Designação alternativa do grupo para determinados perfis. */
+  labelFor?: Partial<Record<RoleId, string>>;
   items: NavItem[];
   /** Perfis para os quais o grupo não é apresentado. */
   hideFor?: RoleId[];
@@ -31,19 +35,18 @@ export interface NavGroup {
 export const NAVIGATION: NavGroup[] = [
   {
     label: "Área de trabalho",
+    labelFor: { pca: "Área executiva" },
     items: [
       { label: "Visão Geral", href: "/dashboard", icon: LayoutDashboard },
       { label: "Caixa de Entrada", href: "/caixa-de-entrada", icon: Inbox, badge: "inbox" },
-      { label: "Meus Documentos", href: "/meus-documentos", icon: FolderOpen },
+      { label: "Meus Documentos", href: "/meus-documentos", icon: FolderOpen, hideFor: ["pca"] },
     ],
   },
   {
     label: "Gestão documental",
-    hideFor: ["admin_sistema"],
     items: [
       { label: "Documentos", href: "/documentos", icon: FileText },
-      { label: "Protocolo", href: "/protocolo", icon: Stamp, badge: "protocol" },
-      { label: "Correspondências", href: "/correspondencias", icon: Mail, badge: "correspondence", children: [{ label: "Todas", href: "/correspondencias" }, { label: "Recebidas", href: "/correspondencias/recebidas" }, { label: "Expedidas", href: "/correspondencias/expedidas" }] },
+      { label: "Protocolo e Correspondências", href: "/protocolo-correspondencias", icon: Stamp, badge: "registry" },
       { label: "Processos", href: "/processos", icon: FolderKanban, badge: "processes" },
       { label: "Aprovações e Despachos", href: "/aprovacoes", icon: CheckSquare, badge: "approvals", children: [{ label: "Aprovações", href: "/aprovacoes" }, { label: "Despachos", href: "/despachos" }] },
       { label: "Arquivo Digital", href: "/arquivo", icon: Archive },
@@ -58,9 +61,20 @@ export const NAVIGATION: NavGroup[] = [
     ],
   },
   {
-    label: "Administração",
+    label: "Comunicação",
+    items: [
+      { label: "Mensagens", href: "/mensagens", icon: MessageSquareText, badge: "messages" },
+    ],
+  },
+  {
+    label: "Supervisão",
     items: [
       { label: "Relatórios", href: "/relatorios", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Administração",
+    items: [
       { label: "Configurações", href: "/configuracoes", icon: Settings },
     ],
   },
@@ -95,12 +109,8 @@ export const ROUTE_LABELS: Record<string, string> = {
   novo: "Novo",
   modelos: "Modelos",
   favoritos: "Favoritos",
-  protocolo: "Protocolo",
-  entrada: "Entrada",
-  saida: "Saída",
-  correspondencias: "Correspondências",
-  recebidas: "Recebidas",
-  expedidas: "Expedidas",
+  "protocolo-correspondencias": "Protocolo e Correspondências",
+  mensagens: "Mensagens",
   processos: "Processos",
   workflows: "Fluxos de Aprovação",
   aprovacoes: "Aprovações",

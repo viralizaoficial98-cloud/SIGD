@@ -17,13 +17,13 @@ import { useData } from "@/stores/data-store";
 import type { NotificationType } from "@/types";
 
 const HUB = [
-  { href: "/configuracoes/utilizadores", label: "Utilizadores", text: "Contas, estado e perfil atribuído.", icon: UserCog, perm: "gerir_utilizadores" as const },
-  { href: "/configuracoes/perfis", label: "Perfis de acesso", text: "Perfis, responsabilidades e níveis de confidencialidade.", icon: KeyRound, perm: "gerir_utilizadores" as const },
-  { href: "/configuracoes/permissoes", label: "Matriz de permissões", text: "Permissões por perfil, em formato de matriz.", icon: Lock, perm: "gerir_utilizadores" as const },
-  { href: "/configuracoes/departamentos", label: "Estrutura organizacional", text: "Unidades, responsáveis, hierarquia e estado.", icon: Building2, perm: "configurar_departamentos" as const },
-  { href: "/configuracoes/workflows", label: "Fluxos de Aprovação", text: "Circuitos de tramitação e aprovação (editor avançado).", icon: Workflow, perm: "configurar_departamentos" as const },
+  { href: "/configuracoes/utilizadores", label: "Utilizadores", text: "Contas, estado e perfil atribuído.", icon: UserCog, perm: "utilizadores.administrar" as const },
+  { href: "/configuracoes/perfis", label: "Perfis de acesso", text: "Perfis, responsabilidades e níveis de confidencialidade.", icon: KeyRound, perm: "permissoes.administrar" as const },
+  { href: "/configuracoes/permissoes", label: "Matriz de permissões", text: "Permissões por perfil, em formato de matriz.", icon: Lock, perm: "permissoes.administrar" as const },
+  { href: "/configuracoes/departamentos", label: "Estrutura organizacional", text: "Unidades, responsáveis, hierarquia e estado.", icon: Building2, perm: "departamentos.administrar" as const },
+  { href: "/configuracoes/workflows", label: "Fluxos de Aprovação", text: "Circuitos de tramitação e aprovação (editor avançado).", icon: Workflow, perm: "fluxos.configurar" as const },
   { href: "/configuracoes/modelos", label: "Modelos de documentos", text: "Modelos institucionais usados na criação de documentos.", icon: LayoutTemplate, perm: null },
-  { href: "/auditoria", label: "Auditoria", text: "Registo das acções efectuadas na plataforma.", icon: ShieldCheck, perm: "consultar_auditoria" as const },
+  { href: "/auditoria", label: "Auditoria", text: "Registo das acções efectuadas na plataforma.", icon: ShieldCheck, perm: "auditoria.consultar" as const },
 ];
 
 export default function ConfiguracoesPage() {
@@ -34,7 +34,7 @@ export default function ConfiguracoesPage() {
   const [resetOpen, setResetOpen] = React.useState(false);
   React.useEffect(() => setF(settings), [settings]);
   const dirty = JSON.stringify(f) !== JSON.stringify(settings);
-  const canEdit = can(ctx, "gerir_utilizadores") || can(ctx, "configurar_departamentos");
+  const canEdit = can(ctx, "configuracoes.administrar");
 
   const sample = f.referenceFormat.replace("{UNIDADE}", "RH").replace("{TIPO}", "OF").replace("{ANO}", String(new Date().getFullYear())).replace("{SEQ}", "7".padStart(f.sequenceDigits, "0"));
   const save = () => {

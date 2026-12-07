@@ -1,5 +1,5 @@
 import * as React from "react";
-import { ArrowRightLeft, CheckCircle2, FilePen, FilePlus2, MessageSquare, PenTool, RotateCcw, Archive, XCircle, Eye, GitBranch, Stamp, Flag, ScrollText } from "lucide-react";
+import { ArrowRightLeft, HelpCircle, Inbox as InboxIcon, CheckCircle2, FilePen, FilePlus2, MessageSquare, PenTool, RotateCcw, Archive, XCircle, Eye, GitBranch, Stamp, Flag, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatDateTime, formatRelative } from "@/lib/utils/dates";
 import type { Employee, HistoryEntry } from "@/types";
@@ -20,6 +20,8 @@ const KIND: Record<HistoryEntry["kind"], { Icon: typeof Eye; cls: string }> = {
   conclusao: { Icon: Flag, cls: "bg-success-soft text-success" },
   comentario: { Icon: MessageSquare, cls: "bg-muted text-muted-foreground" },
   despacho: { Icon: Stamp, cls: "bg-accent text-primary" },
+  esclarecimento: { Icon: HelpCircle, cls: "bg-warning-soft text-[#b45309] dark:text-warning" },
+  registo: { Icon: InboxIcon, cls: "bg-info-soft text-info" },
 };
 
 export function ActivityTimeline({ items, employees, className, limit }: { items: HistoryEntry[]; employees: Map<string, Employee>; className?: string; limit?: number }) {

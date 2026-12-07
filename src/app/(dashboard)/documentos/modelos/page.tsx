@@ -29,7 +29,7 @@ export default function ModelosPage() {
   const [type, setType] = React.useState("");
   const [preview, setPreview] = React.useState<DocumentTemplate | null>(null);
   const [edit, setEdit] = React.useState<DocumentTemplate | null>(null);
-  const manage = ctx && (ctx.role.permissions.includes("configurar_departamentos") || ["pca", "chefe_dep", "secretariado"].includes(ctx.role.id));
+  const manage = can(ctx, "modelos.administrar");
 
   const list = templates.filter((t) => (!type || t.typeId === type) && (!q || normalize(`${t.name} ${t.description}`).includes(normalize(q)))).sort((a, b) => b.usageCount - a.usageCount);
 
@@ -61,7 +61,7 @@ export default function ModelosPage() {
               <p className="mt-1 line-clamp-2 text-[13px] text-muted-foreground">{t.description}</p>
               <p className="mt-2 text-xs text-muted-foreground">{t.unitId ? unit.get(t.unitId)?.shortName : "Todas as unidades"} · usado {t.usageCount} vezes · {formatDate(t.updatedAt)}</p>
               <div className="mt-auto flex gap-2 pt-4">
-                {can(ctx, "criar") && <Button asChild size="sm" className="flex-1"><Link href={`/documentos/novo?modelo=${t.id}`}><FilePlus2 /> Usar modelo</Link></Button>}
+                {can(ctx, "modelos.administrar") && <Button asChild size="sm" className="flex-1"><Link href={`/documentos/novo?modelo=${t.id}`}><FilePlus2 /> Usar modelo</Link></Button>}
                 {manage && <Button size="sm" variant="outline" onClick={() => setEdit(t)}><PenLine /> Editar</Button>}
               </div>
             </div>
@@ -79,7 +79,7 @@ export default function ModelosPage() {
               </DialogBody>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setPreview(null)}>Fechar</Button>
-                {can(ctx, "criar") && <Button asChild><Link href={`/documentos/novo?modelo=${preview.id}`}><FilePlus2 /> Usar este modelo</Link></Button>}
+                {can(ctx, "modelos.administrar") && <Button asChild><Link href={`/documentos/novo?modelo=${preview.id}`}><FilePlus2 /> Usar este modelo</Link></Button>}
               </DialogFooter>
             </>
           )}

@@ -14,6 +14,7 @@ Recebido → Em análise → Parecer → Aprovação → Assinatura → Encaminh
 | --- | --- |
 | Rascunho | Cinzento |
 | Recebido | Azul-claro |
+| Aguarda esclarecimento | Laranja-claro |
 | Em análise | Azul |
 | Aguarda aprovação | Âmbar |
 | Aguarda assinatura | Roxo |
@@ -30,9 +31,44 @@ Recebido → Em análise → Parecer → Aprovação → Assinatura → Encaminh
 - Um documento que exige assinatura não pode ser concluído sem ela (ver [ASSINATURAS.md](ASSINATURAS.md)).
 - Cada acção gera histórico, notificação, item na caixa de entrada do destinatário e registo de auditoria.
 
-## Correspondência e protocolo
+## Circuito institucional completo
 
-Registo de entrada/saída → número **PROTO/ENT** ou **PROTO/SAI** → comprovativo com QR → distribuição à unidade e responsável → confirmação de recepção → tratamento → resposta (ligada à original) → arquivo.
+```
+Entidade externa
+   │  ofício
+   ▼
+Secretário autorizado ── regista (PROTO/ENT) e encaminha ──► Chefe de Departamento
+                                                              │ confirma recepção, elabora proposta
+                                                              ▼
+                                                   Administrador (AF/AO) ── parecer / verificação
+                                                              │ submete à Presidência
+                                                              ▼
+                                                             PCA ── esclarecimento (opcional) ──► responsável
+                                                              │ aprova e assina · emite despacho
+                                                              ▼
+Secretário autorizado ── formaliza o despacho, regista a saída (PROTO/SAI) em resposta e expede
+                         a entrada passa a «Respondido» · o documento assinado fica bloqueado
+```
+
+Cada passo gera histórico (no registo e no documento associado), item na caixa de entrada do destinatário, notificação e registo de auditoria. A conversa contextual pode acompanhar qualquer passo, mas **nunca** substitui uma decisão.
+
+### Circuitos de referência na semente (`src/mocks/seed/flows.ts`)
+
+| Circuito | Situação inicial | Como experimentar |
+| --- | --- | --- |
+| A. Concessão Mineira Norte | Registo `cor-fluxo-a` encaminhado ao Departamento Operativo; proposta do Chefe com parecer do Administrador AO a aguardar aprovação e assinatura do PCA | Entrar como PCA → Caixa de Entrada → «Proposta de reforço…» → Aprovar e Assinar; depois, como Secretária Executiva, formalizar o despacho e registar a resposta |
+| B. Entidade Reguladora | Concluído: entrada respondida, ofício assinado pelo PCA, despacho formalizado, saída expedida em resposta | Protocolo e Correspondências → registo `cor-fluxo-b` |
+| C. Reforço orçamental | PCA pediu esclarecimento ao Chefe de Finanças; documento em «Aguarda Esclarecimento» | Entrar como Chefe de Finanças → Caixa de Entrada → Responder Esclarecimento |
+| D. Formação CENFORSEG | Despacho do PCA a aguardar formalização | Entrar como Secretária Executiva → Caixa de Entrada ou Despachos → Formalizar |
+| E1. Ronda nocturna | Técnico Operativo → Chefe do Departamento Operativo (aprovação pendente) | Entrar como Chefe — Operativo |
+| E2. Plano de acolhimento | Chefe de RH → Administradora AF, aprovado e assinado, sem intervenção do PCA | Documentos → «Plano de acolhimento…» |
+| E3. Proposta Centro Logístico | Técnica Comercial → Chefe Comercial → parecer jurídico pendente | Entrar como Chefe Comercial ou consultar o documento |
+
+Os circuitos E não chegam ao PCA: a decisão cabe ao departamento ou ao pelouro.
+
+## Protocolo e Correspondências
+
+Ver [PROTOCOLO-E-CORRESPONDENCIAS.md](PROTOCOLO-E-CORRESPONDENCIAS.md).
 
 ## Processos (8 fluxos de exemplo)
 

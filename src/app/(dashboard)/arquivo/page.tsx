@@ -58,7 +58,7 @@ export default function ArquivoPage() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Gestão documental" title="Arquivo digital" description="Documentos aprovados, concluídos e arquivados, organizados por ano, departamento e tipo." actions={can(ctx, "arquivar") || ctx?.role.id === "secretariado" ? <Button variant="outline" onClick={() => setNewOpen(true)}><FolderPlus /> Nova pasta</Button> : null} />
+      <PageHeader eyebrow="Gestão documental" title="Arquivo digital" description="Documentos aprovados, concluídos e arquivados, organizados por ano, departamento e tipo." actions={can(ctx, "arquivo.administrar") ? <Button variant="outline" onClick={() => setNewOpen(true)}><FolderPlus /> Nova pasta</Button> : null} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Documentos no arquivo" value={archived.length} icon={<Archive />} />
         <MetricCard label="Arquivados formalmente" value={archived.filter((d) => d.status === "arquivado").length} icon={<ShieldCheck />} />

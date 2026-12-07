@@ -34,7 +34,7 @@ export function StructureManager() {
   });
   const [q, setQ] = React.useState("");
   const [dlg, setDlg] = React.useState<{ kind: "editar" | "mover" | "chefe" | "nova"; unit: OrganizationalUnit | null; parent?: string } | null>(null);
-  const editable = can(ctx, "configurar_departamentos");
+  const editable = can(ctx, "departamentos.administrar");
   const root = units.find((u) => u.parentId === null);
   const n = normalize(q);
   const matchIds = React.useMemo(() => {

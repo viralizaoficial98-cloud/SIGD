@@ -53,8 +53,8 @@ export default function MinhaAreaPage() {
           <p className="text-[13px] text-muted-foreground">{me.position} · {ROLES[ctx.role.id].name}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {can(ctx, "criar") && <Button asChild><Link href="/documentos/novo"><FilePlus2 /> Novo documento</Link></Button>}
-          {can(ctx, "criar") && <Button variant="outline" asChild><Link href="/processos/novo"><FolderPlus /> Iniciar processo</Link></Button>}
+          {can(ctx, "documentos.elaborar") && <Button asChild><Link href="/documentos/novo"><FilePlus2 /> Novo documento</Link></Button>}
+          {can(ctx, "documentos.elaborar") && <Button variant="outline" asChild><Link href="/processos/novo"><FolderPlus /> Iniciar processo</Link></Button>}
           <Button variant="outline" asChild><Link href="/tarefas"><ListChecks /> Tarefas</Link></Button>
         </div>
       </Card>

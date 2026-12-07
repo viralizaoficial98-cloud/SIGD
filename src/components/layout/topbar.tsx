@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Bell, ChevronDown, ChevronRight, FolderOpen, LogOut, Menu, Moon, PenLine, RotateCcw, Search, Sun, UserRound } from "lucide-react";
+import { Bell, ChevronDown, MessageSquareText, ChevronRight, FolderOpen, LogOut, Menu, Moon, PenLine, RotateCcw, Search, Sun, UserRound } from "lucide-react";
 import { ROUTE_LABELS } from "@/config/navigation";
 import { ROLES } from "@/config/roles";
 import { EmployeeAvatar } from "@/components/common/avatar";
@@ -12,7 +12,9 @@ import { ConfirmDialog } from "@/components/common/confirm-dialog";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/misc";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, Tooltip } from "@/components/ui/menu";
-import { useCurrentUser } from "@/hooks/use-access";
+import { useAccess, useCurrentUser } from "@/hooks/use-access";
+import { can } from "@/lib/permissions";
+import { useChatUi } from "@/stores/chat-store";
 import { useData } from "@/stores/data-store";
 import { useSession } from "@/stores/session-store";
 import { ProfileSwitcher } from "./profile-switcher";
@@ -23,7 +25,7 @@ function useEntityLabel(segment: string, parent: string): string | null {
   if (parent === "documentos") return data.documents.find((d) => d.id === segment)?.reference ?? null;
   if (parent === "processos") return data.processes.find((d) => d.id === segment)?.reference ?? null;
   if (parent === "contratos") return data.contracts.find((d) => d.id === segment)?.number ?? null;
-  if (parent === "correspondencias") return data.correspondences.find((d) => d.id === segment)?.reference ?? null;
+  if (parent === "protocolo-correspondencias") return data.registries.find((d) => d.id === segment)?.protocolNumber ?? null;
   if (parent === "reunioes") return data.meetings.find((d) => d.id === segment)?.title ?? null;
   if (parent === "departamentos") return data.units.find((d) => d.id === segment)?.shortName ?? null;
   if (parent === "funcionarios") return data.employees.find((d) => d.id === segment)?.name ?? null;
@@ -86,6 +88,7 @@ export function ResetDemoDialog({ open, onOpenChange }: { open: boolean; onOpenC
 export function Topbar() {
   const router = useRouter();
   const current = useCurrentUser();
+  const ctx = useAccess();
   const badges = useNavBadges();
   const setCommandOpen = useSession((s) => s.setCommandOpen);
   const setMobileNavOpen = useSession((s) => s.setMobileNavOpen);
@@ -93,6 +96,7 @@ export function Topbar() {
   const logout = useSession((s) => s.logout);
   const { resolvedTheme, setTheme } = useTheme();
   const [mac, setMac] = React.useState(false);
+  const canMessage = can(ctx, "mensagens.comunicar");
   React.useEffect(() => setMac(/Mac|iPhone|iPad/.test(navigator.platform)), []);
 
   return (
@@ -115,6 +119,18 @@ export function Topbar() {
       <Button variant="ghost" size="icon" className="sm:hidden" onClick={() => setCommandOpen(true)} aria-label="Pesquisar"><Search /></Button>
 
       <div className="flex items-center">
+        {canMessage && (
+          <Tooltip content="Mensagens">
+            <Button variant="ghost" size="icon" className="relative" data-testid="abrir-mensagens" onClick={() => useChatUi.getState().openPanel()} aria-label={badges.messages > 0 ? `Mensagens (${badges.messages} por ler)` : "Mensagens"}>
+              <MessageSquareText />
+              {badges.messages > 0 && (
+                <span className="absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground ring-2 ring-card">
+                  {badges.messages > 9 ? "9+" : badges.messages}
+                </span>
+              )}
+            </Button>
+          </Tooltip>
+        )}
         <Tooltip content="Notificações">
           <Button variant="ghost" size="icon" className="relative" onClick={() => setNotificationsOpen(true)} aria-label={badges.notifications > 0 ? `Notificações (${badges.notifications} por ler)` : "Notificações"}>
             <Bell />

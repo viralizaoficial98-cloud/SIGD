@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronsLeft, ChevronsRight, Plus } from "lucide-react";
-import { can } from "@/lib/permissions";
+import { canAny } from "@/lib/permissions";
 import { BRAND } from "@/config/brand";
 import { type BadgeKey, type NavItem } from "@/config/navigation";
 import { visibleNavigation } from "@/lib/navigation";
@@ -41,7 +41,7 @@ export function SidebarContent({ collapsed, onNavigate }: { collapsed: boolean; 
 
   return (
     <nav aria-label="Navegação principal" className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 scrollbar-none">
-      {ctx && can(ctx, "criar") && ctx.role.id !== "admin_sistema" && <NewDocumentButton collapsed={collapsed} onNavigate={onNavigate} />}
+      {ctx && ctx.role.id !== "pca" && canAny(ctx, "documentos.elaborar", "documentos.registar") && <NewDocumentButton collapsed={collapsed} onNavigate={onNavigate} />}
       {groups.map((g, gi) => (
         <div key={g.label} className={cn(gi > 0 && "mt-5")}>
           {collapsed ? (

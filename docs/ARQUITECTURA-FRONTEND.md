@@ -33,7 +33,7 @@ src/
     ui/                      Primitivas (Button, Card, Dialog/Sheet, Input, Menu, Tabs…)
     common/                  Componentes partilhados (DataTable, MetricCard, ChartCard, filtros, badges, avatar…)
     charts/                  Gráficos Recharts reutilizáveis
-    layout/                  AppShell, Sidebar, Topbar, paleta de comandos, assistente, demonstração guiada
+    layout/                  AppShell, Sidebar, Topbar, paleta de comandos, alternador de utilizador, painel de chamadasda
     dashboard/               Painéis por perfil e widgets
     documents/               Papel A4, diálogos de tramitação, editor de modelos
     protocol/                Formulário de registo e comprovativo
@@ -66,7 +66,7 @@ src/
 3. As páginas **lêem** através de hooks (`useVisibleDocuments`, `useVisibleProcesses`…), que já aplicam o motor de permissões.
 4. As páginas **escrevem** exclusivamente através de `services.*` (`services.documents.create`, `services.approvals.decide`…). Cada serviço actualiza o estado via `mutate()`, gera histórico, notificações, itens de caixa de entrada e registos de auditoria simulados.
 5. Os indicadores (`lib/metrics`) são calculados a partir do estado actual, pelo que qualquer acção se reflecte de imediato nos painéis.
-6. "Reiniciar demonstração" chama `useData.getState().reset()`.
+6. "Repor dados iniciais" chama `useData.getState().reset()`.
 
 ## Convenções
 

@@ -3,7 +3,7 @@
    dashboards derivam destas funções aplicadas aos dados em memória.
    ========================================================================== */
 import { getDepartmentOf, getAdministrationOf } from "@/lib/org";
-import type { Contract, Correspondence, Document, Employee, OrganizationalUnit, Process, Task } from "@/types";
+import type { Contract, Registry, Document, Employee, OrganizationalUnit, Process, Task } from "@/types";
 
 const DAY = 86_400_000;
 export const OPEN_DOC_STATUSES: Document["status"][] = ["registado", "em_analise", "a_aguardar_parecer", "a_aguardar_aprovacao", "devolvido", "a_aguardar_assinatura"];
@@ -75,12 +75,12 @@ export interface ExecutiveKpis {
   complianceRate: number;
 }
 
-export function executiveKpis(input: { documents: Document[]; processes: Process[]; correspondences: Correspondence[]; contracts: Contract[]; pendingApprovals: number; now?: Date }): ExecutiveKpis {
+export function executiveKpis(input: { documents: Document[]; processes: Process[]; registries: Pick<Registry, "direction">[]; contracts: Contract[]; pendingApprovals: number; now?: Date }): ExecutiveKpis {
   const now = input.now ?? new Date();
   return {
     totalDocuments: input.documents.length,
-    received: input.correspondences.filter((c) => c.direction === "recebida").length,
-    expedited: input.correspondences.filter((c) => c.direction === "expedida").length,
+    received: input.registries.filter((c) => c.direction === "entrada").length,
+    expedited: input.registries.filter((c) => c.direction === "saida").length,
     activeProcesses: input.processes.filter(isProcActive).length,
     completedProcesses: input.processes.filter((p) => p.status === "concluido" || p.status === "arquivado").length,
     pendingApprovals: input.pendingApprovals,
@@ -104,13 +104,13 @@ export function lastMonths(n: number, now = new Date()) {
   });
 }
 
-export function monthlyDocumentSeries(docs: Document[], correspondences: Correspondence[], months = 12, now = new Date()) {
+export function monthlyDocumentSeries(docs: Document[], registries: Pick<Registry, "direction" | "registeredAt">[], months = 12, now = new Date()) {
   const base = lastMonths(months, now);
   return base.map((m) => {
     const created = docs.filter((d) => monthKey(new Date(d.createdAt)) === m.key).length;
     const done = docs.filter((d) => { const c = docCompletionDate(d); return c && monthKey(new Date(c)) === m.key; }).length;
-    const recebidos = correspondences.filter((c) => c.direction === "recebida" && monthKey(new Date(c.date)) === m.key).length;
-    const expedidos = correspondences.filter((c) => c.direction === "expedida" && monthKey(new Date(c.date)) === m.key).length;
+    const recebidos = registries.filter((c) => c.direction === "entrada" && monthKey(new Date(c.registeredAt)) === m.key).length;
+    const expedidos = registries.filter((c) => c.direction === "saida" && monthKey(new Date(c.registeredAt)) === m.key).length;
     const monthDocs = docs.filter((d) => { const c = docCompletionDate(d); return c && monthKey(new Date(c)) === m.key; });
     return { mes: m.label, key: m.key, criados: created, tratados: done, recebidos, expedidos, cumprimento: Math.round(complianceRate(monthDocs)), tempoMedio: Number(avgTreatmentDays(monthDocs).toFixed(1)) };
   });

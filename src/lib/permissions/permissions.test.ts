@@ -8,14 +8,14 @@ const ctx = (id: string) => contextFor(data, id);
 const salary = data.documents.find((d) => d.id === SALARY_DOC_ID)!;
 
 describe("motor de permissões (simulação no frontend)", () => {
-  it("o PCA tem âmbito global e o Administrador de Sistema nenhum", () => {
+  it("o PCA tem âmbito global e a administração da plataforma apenas a sua unidade", () => {
     expect(scopeUnitIds(ctx("u-pca"))).toBe("all");
     const sys = scopeUnitIds(ctx("u-admin-sis"));
     expect(sys).not.toBe("all");
-    expect((sys as Set<string>).size).toBe(0);
+    expect([...(sys as Set<string>)]).toEqual(["ti"]);
   });
 
-  it("o Administrador de Sistema não vê conteúdo confidencial", () => {
+  it("a administração da plataforma não vê conteúdo confidencial", () => {
     const sys = ctx("u-admin-sis");
     const confidential = data.documents.filter((d) => d.confidentiality >= 2);
     expect(confidential.length).toBeGreaterThan(0);
@@ -61,9 +61,9 @@ describe("motor de permissões (simulação no frontend)", () => {
   });
 
   it("permissões funcionais dos perfis", () => {
-    expect(can(ctx("u-pca"), "despachar")).toBe(true);
-    expect(can(ctx("u-func-ops"), "aprovar")).toBe(false);
-    expect(can(ctx("u-admin-sis"), "gerir_utilizadores")).toBe(true);
+    expect(can(ctx("u-pca"), "despachos.emitir")).toBe(true);
+    expect(can(ctx("u-func-ops"), "aprovacoes.decidir")).toBe(false);
+    expect(can(ctx("u-admin-sis"), "utilizadores.administrar")).toBe(true);
   });
 
   it("indicadores de desempenho só visíveis na hierarquia", () => {

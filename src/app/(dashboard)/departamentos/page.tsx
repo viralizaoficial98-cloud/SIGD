@@ -55,7 +55,7 @@ export default function DepartamentosPage() {
     <div className="space-y-4">
       <PageHeader eyebrow="Estrutura" title="Departamentos" description="Unidades orgânicas, responsáveis, efectivos e indicadores documentais." actions={<>
         <Button variant="outline" asChild><Link href="/organograma"><Network /> Ver organograma</Link></Button>
-        {can(ctx, "configurar_departamentos") && <Button onClick={() => setOpen(true)}><Plus /> Nova unidade</Button>}
+        {can(ctx, "departamentos.administrar") && <Button onClick={() => setOpen(true)}><Plus /> Nova unidade</Button>}
       </>} />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Departamentos e gabinetes" value={rows.length} icon={<Building2 />} />

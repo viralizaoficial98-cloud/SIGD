@@ -18,7 +18,7 @@ const units: UnitSeed[] = [
   { id: "gat", code: "GAT", name: "Gabinete de Apoio Técnico", shortName: "Apoio Técnico", kind: "gabinete", parentId: "pca", description: "Assessoria técnica especializada à Presidência nas áreas jurídica, de auditoria, de segurança e saúde no trabalho e de tecnologias de informação." },
   { id: "jur", code: "JUR", name: "Assuntos Jurídicos", shortName: "Jurídico", kind: "departamento", parentId: "gat", description: "Assessoria jurídica, elaboração de pareceres e acompanhamento contratual e contencioso." },
   { id: "aud", code: "AUD", name: "Auditoria Interna", shortName: "Auditoria", kind: "departamento", parentId: "gat", description: "Avaliação independente do controlo interno, conformidade de procedimentos e gestão do risco." },
-  { id: "hsst", code: "HSST", name: "Higiene, Saúde e Segurança no Trabalho", shortName: "HSST", kind: "departamento", parentId: "gat", description: "Prevenção de riscos profissionais, inspecções de segurança e promoção da saúde ocupacional." },
+  { id: "hsst", code: "HSST", name: "Higiene, Segurança e Saúde no Trabalho", shortName: "HSST", kind: "departamento", parentId: "gat", description: "Prevenção de riscos profissionais, inspecções de segurança e promoção da saúde ocupacional." },
   { id: "ti", code: "TI", name: "Tecnologias de Informação", shortName: "TI", kind: "departamento", parentId: "gat", description: "Gestão dos sistemas de informação, infra-estrutura tecnológica e suporte aos utilizadores." },
 
   { id: "ai", code: "AI", name: "Administradores Independentes", shortName: "Adm. Independentes", kind: "orgao", parentId: "pca", description: "Membros não executivos do Conselho de Administração com funções de fiscalização e aconselhamento." },

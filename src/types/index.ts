@@ -63,21 +63,47 @@ export type RoleId =
   | "secretariado"
   | "funcionario"
   | "auditor"
-  | "admin_sistema";
+  /** Técnico do Gabinete de Apoio Técnico (posição organizacional, sem poderes administrativos próprios). */
+  | "apoio_tecnico";
 
+/** Matriz funcional de permissões (regras do frontend; a segurança real será aplicada no servidor). */
 export type Permission =
-  | "visualizar"
-  | "criar"
-  | "editar"
-  | "encaminhar"
-  | "aprovar"
-  | "rejeitar"
-  | "despachar"
-  | "arquivar"
-  | "exportar"
-  | "gerir_utilizadores"
-  | "configurar_departamentos"
-  | "consultar_auditoria";
+  | "documentos.consultar"
+  | "documentos.elaborar"
+  | "documentos.registar"
+  | "documentos.encaminhar"
+  | "protocolo.registar"
+  | "correspondencias.registar"
+  | "processos.consultar"
+  | "processos.iniciar"
+  | "processos.administrar"
+  | "aprovacoes.decidir"
+  | "assinaturas.aplicar"
+  | "despachos.emitir"
+  | "despachos.formalizar"
+  | "esclarecimentos.solicitar"
+  | "esclarecimentos.responder"
+  | "mensagens.comunicar"
+  | "chamadas.iniciar"
+  | "arquivo.consultar"
+  | "arquivo.administrar"
+  | "funcionarios.consultar"
+  | "funcionarios.cadastrar"
+  | "departamentos.administrar"
+  | "utilizadores.administrar"
+  | "permissoes.administrar"
+  | "fluxos.configurar"
+  | "modelos.administrar"
+  | "relatorios.consultar"
+  | "auditoria.consultar"
+  | "configuracoes.administrar";
+
+/**
+ * Delegações técnicas: responsabilidades atribuídas a utilizadores concretos do
+ * Secretariado ou do Gabinete de Apoio Técnico. Não alteram a posição hierárquica
+ * e podem ser acumuladas pela mesma pessoa.
+ */
+export type Delegation = "secretario_autorizado" | "administracao_plataforma";
 
 export interface Role {
   id: RoleId;
@@ -90,11 +116,13 @@ export interface Role {
   responsibilities: string[];
 }
 
-/** Conta de demonstração (não é uma credencial real). */
+/** Conta de acesso (não é uma credencial real). */
 export interface User {
   id: ID;
   employeeId: ID;
   roleId: RoleId;
+  /** Delegações técnicas (Secretário autorizado, administração da plataforma). */
+  delegations: Delegation[];
   email: string;
   label: string;
   description: string;
@@ -144,6 +172,7 @@ export type DocumentStatus =
   | "em_analise"
   | "a_aguardar_parecer"
   | "a_aguardar_aprovacao"
+  | "aguarda_esclarecimento"
   | "devolvido"
   | "a_aguardar_assinatura"
   | "aprovado"
@@ -170,7 +199,7 @@ export interface HistoryEntry {
   actorId: ID;
   action: string;
   description: string;
-  kind: "criacao" | "edicao" | "encaminhamento" | "parecer" | "aprovacao" | "rejeicao" | "devolucao" | "assinatura" | "arquivo" | "versao" | "consulta" | "conclusao" | "comentario" | "despacho";
+  kind: "criacao" | "edicao" | "encaminhamento" | "parecer" | "aprovacao" | "rejeicao" | "devolucao" | "assinatura" | "arquivo" | "versao" | "consulta" | "conclusao" | "comentario" | "despacho" | "esclarecimento" | "registo";
 }
 
 export interface DocumentVersion {
@@ -277,6 +306,8 @@ export interface Document {
   priority: Priority;
   confidentiality: Confidentiality;
   processId: ID | null;
+  /** Registo de Protocolo e Correspondências que deu origem ao documento (se existir). */
+  registryId?: ID | null;
   content: string;
   fileKind: FileKind;
   pages: number;
@@ -306,9 +337,9 @@ export interface InboxItem {
   id: ID;
   recipientId: ID;
   senderId: ID;
-  entityType: "documento" | "processo" | "correspondencia";
+  entityType: "documento" | "processo";
   entityId: ID;
-  kind: "encaminhamento" | "aprovacao" | "parecer" | "conhecimento" | "devolucao";
+  kind: "encaminhamento" | "aprovacao" | "parecer" | "conhecimento" | "devolucao" | "assinatura" | "esclarecimento" | "despacho";
   receivedAt: ISODate;
   deadline: ISODate | null;
   read: boolean;
@@ -318,51 +349,124 @@ export interface InboxItem {
 
 /* ---------- Correspondência e protocolo ---------- */
 
-export type CorrespondenceDirection = "recebida" | "expedida" | "interna";
-export type CorrespondenceStatus = "rascunho" | "pendente" | "em_tratamento" | "respondida" | "concluida" | "arquivada";
+/* ---------- Protocolo e Correspondências (entidade única) ---------- */
 
-export interface Correspondence {
+export type RegistryNature = "protocolo_entrada" | "protocolo_saida" | "correspondencia_recebida" | "correspondencia_expedida";
+export type RegistryStatus = "pendente_encaminhamento" | "registado" | "em_tratamento" | "aguarda_resposta" | "respondido" | "expedido" | "concluido" | "arquivado";
+export type RegistryChannel = "Correio físico" | "E-mail institucional" | "Entrega em mão" | "Plataforma interna";
+
+/**
+ * Registo oficial de uma comunicação (protocolo ou correspondência).
+ * Uma comunicação corresponde a um único registo com um único histórico;
+ * o conteúdo digitalizado fica no documento associado (documentId).
+ */
+export interface Registry {
   id: ID;
+  protocolNumber: string;
   reference: string;
-  direction: CorrespondenceDirection;
-  sender: string;
-  recipient: string;
+  nature: RegistryNature;
+  direction: "entrada" | "saida";
   subject: string;
   summary: string;
-  date: ISODate;
-  channel: "Correio físico" | "E-mail institucional" | "Entrega em mão" | "Plataforma interna";
-  attachments: Attachment[];
-  responseDeadline: ISODate | null;
-  responsibleId: ID;
-  unitId: ID;
-  status: CorrespondenceStatus;
+  sender: string;
+  recipient: string;
+  /** Entidade externa envolvida. */
+  entity: string;
+  typeId: DocumentTypeId;
+  externalReference: string | null;
+  documentDate: ISODate;
+  registeredAt: ISODate;
+  registeredById: ID;
+  channel: RegistryChannel;
   priority: Priority;
   confidentiality: Confidentiality;
+  /** Departamento responsável pelo tratamento. */
+  unitId: ID | null;
+  responsibleId: ID | null;
+  deadline: ISODate | null;
+  notes: string;
+  mainFile: Attachment | null;
+  attachments: Attachment[];
+  status: RegistryStatus;
   receiptConfirmed: boolean;
-  protocolId: ID | null;
+  forwardedAt: ISODate | null;
   documentId: ID | null;
+  processId: ID | null;
+  /** Registo a que este responde (saídas em resposta a entradas). */
+  replyToId: ID | null;
+  pages: number;
+  validationCode: string;
   history: HistoryEntry[];
 }
 
-export interface Protocol {
+/* ---------- Pedidos de esclarecimento ---------- */
+
+export interface ClarificationRequest {
   id: ID;
-  number: string;
-  direction: "entrada" | "saida";
-  sender: string;
-  recipient: string;
-  subject: string;
-  classification: DocumentTypeId;
-  registeredAt: ISODate;
-  registeredById: ID;
-  priority: Priority;
-  distributed: boolean;
-  distributedToUnitId: ID | null;
-  correspondenceId: ID | null;
-  documentId: ID | null;
-  attachmentName: string | null;
-  pages: number;
-  validationCode: string;
+  documentId: ID;
+  processId: ID | null;
+  requestedById: ID;
+  responsibleId: ID;
+  question: string;
+  deadline: ISODate | null;
+  createdAt: ISODate;
+  status: "pendente" | "respondido" | "cancelado";
+  answer: string | null;
+  answeredAt: ISODate | null;
+  /** Estado do documento antes do pedido (reposto após a resposta). */
+  previousStatus: DocumentStatus;
 }
+
+/* ---------- Mensagens e chamadas ---------- */
+
+/** Chamada em curso (simulação local de sinalização; interface preparada para WebRTC). */
+export interface ActiveCall {
+  id: ID;
+  conversationId: ID;
+  callerId: ID;
+  calleeId: ID;
+  mode: "voz" | "video";
+  state: "a_chamar" | "em_curso";
+  createdAt: ISODate;
+  connectedAt: ISODate | null;
+}
+
+export interface Conversation {
+  id: ID;
+  participantIds: ID[];
+  /** Documento e processo de contexto (quando aberta a partir de um documento). */
+  documentId: ID | null;
+  processId: ID | null;
+  createdAt: ISODate;
+  updatedAt: ISODate;
+}
+
+export interface ChatMessage {
+  id: ID;
+  conversationId: ID;
+  senderId: ID;
+  text: string;
+  sentAt: ISODate;
+  /** Data de leitura por participante. */
+  readBy: Record<ID, ISODate>;
+  replyToId: ID | null;
+  attachments: Attachment[];
+  documentId: ID | null;
+  kind: "texto" | "sistema" | "chamada";
+}
+
+export interface CallRecord {
+  id: ID;
+  conversationId: ID;
+  callerId: ID;
+  calleeId: ID;
+  mode: "voz" | "video";
+  startedAt: ISODate;
+  endedAt: ISODate | null;
+  status: "atendida" | "recusada" | "perdida" | "cancelada";
+  durationSec: number;
+}
+
 
 /* ---------- Processos e workflows ---------- */
 
@@ -492,6 +596,9 @@ export interface Dispatch {
   position: string;
   recipientId: ID;
   date: ISODate;
+  /** Formalização administrativa pelo Secretário autorizado (despachos da Presidência). */
+  formalizedAt?: ISODate | null;
+  formalizedById?: ID | null;
 }
 
 /* ---------- Contratos ---------- */
@@ -616,7 +723,9 @@ export type NotificationType =
   | "contrato_a_vencer"
   | "nova_tarefa"
   | "nova_reuniao"
-  | "comunicado";
+  | "comunicado"
+  | "nova_mensagem"
+  | "esclarecimento";
 
 export interface Notification {
   id: ID;
@@ -653,7 +762,7 @@ export interface AuditLog {
   roleId: RoleId;
   unitId: ID;
   action: AuditAction;
-  entityType: "documento" | "processo" | "contrato" | "correspondencia" | "protocolo" | "utilizador" | "perfil" | "departamento" | "sessao" | "reuniao" | "tarefa" | "relatorio";
+  entityType: "documento" | "processo" | "contrato" | "correspondencia" | "protocolo" | "registo" | "mensagem" | "esclarecimento" | "utilizador" | "perfil" | "departamento" | "sessao" | "reuniao" | "tarefa" | "relatorio";
   entityId: ID | null;
   entityLabel: string;
   result: "sucesso" | "negado" | "falha";

@@ -27,7 +27,7 @@ import type { AuditLog } from "@/types";
 
 const KEYS = ["q", "accao", "utilizador", "entidade", "resultado", "periodo"] as const;
 const ENTITY: Record<AuditLog["entityType"], string> = {
-  documento: "Documento", processo: "Processo", contrato: "Contrato", correspondencia: "Correspondência", protocolo: "Protocolo", utilizador: "Utilizador", perfil: "Perfil / configuração", departamento: "Unidade orgânica", sessao: "Sessão", reuniao: "Reunião", tarefa: "Tarefa", relatorio: "Relatório",
+  documento: "Documento", processo: "Processo", contrato: "Contrato", correspondencia: "Correspondência", protocolo: "Protocolo", registo: "Protocolo e Correspondências", mensagem: "Mensagem", esclarecimento: "Pedido de esclarecimento", utilizador: "Utilizador", perfil: "Perfil / configuração", departamento: "Unidade orgânica", sessao: "Sessão", reuniao: "Reunião", tarefa: "Tarefa", relatorio: "Relatório",
 };
 const RESULT = { sucesso: { label: "Sucesso", tone: "success" }, negado: { label: "Negado", tone: "danger" }, falha: { label: "Falha", tone: "warning" } } as const;
 
@@ -70,7 +70,7 @@ export function AuditView() {
 
   return (
     <div className="space-y-4">
-      <PageHeader eyebrow="Gestão e controlo" title="Auditoria" description="Rasto de acções registadas na plataforma." actions={can(ctx, "exportar") ? <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button> : null} />
+      <PageHeader eyebrow="Gestão e controlo" title="Auditoria" description="Rasto de acções registadas na plataforma." actions={can(ctx, "relatorios.consultar") ? <Button variant="outline" onClick={exportCsv}><FileDown /> Exportar</Button> : null} />
       <div className="flex items-start gap-2.5 rounded-xl border border-info/30 bg-info-soft/40 p-3.5 text-[13px]">
         <Info className="mt-0.5 size-4 shrink-0 text-info" />
         <p><strong>Registo de auditoria da sessão.</strong> Os registos são gerados no navegador e repostos ao recarregar a página.</p>

@@ -8,9 +8,9 @@ describe("semente de dados de demonstração", () => {
 
   it("gera os volumes esperados", () => {
     expect(s.employees).toHaveLength(100);
-    expect(s.documents).toHaveLength(250);
+    expect(s.documents).toHaveLength(320);
     expect(s.processes).toHaveLength(80);
-    expect(s.correspondences).toHaveLength(60);
+    expect(s.registries).toHaveLength(63);
     expect(s.contracts).toHaveLength(25);
     expect(s.tasks.length).toBeGreaterThanOrEqual(40);
     expect(s.meetings).toHaveLength(12);
@@ -59,5 +59,70 @@ describe("semente de dados de demonstração", () => {
 
   it("todas as unidades têm responsável", () => {
     s.units.forEach((u) => expect(u.headId, u.id).not.toBeNull());
+  });
+});
+
+describe("integridade da caixa de entrada", () => {
+  it("todos os itens apontam para documentos ou processos existentes", () => {
+    const d = createSeed();
+    const docs = new Set(d.documents.map((x) => x.id));
+    const procs = new Set(d.processes.map((x) => x.id));
+    for (const i of d.inbox) {
+      if (i.entityType === "documento") expect(docs.has(i.entityId), i.id).toBe(true);
+      else expect(procs.has(i.entityId), i.id).toBe(true);
+    }
+  });
+
+  it("os documentos referidos por processos existem", () => {
+    const d = createSeed();
+    const docs = new Set(d.documents.map((x) => x.id));
+    for (const p of d.processes) for (const id of p.documentIds) expect(docs.has(id), `${p.id} → ${id}`).toBe(true);
+  });
+});
+
+describe("circuitos de referência", () => {
+  const d = createSeed(NOW);
+  const doc = (id: string) => d.documents.find((x) => x.id === id)!;
+
+  it("circuito completo em curso chega ao PCA com assinatura pendente", () => {
+    expect(doc("doc-fluxo-a").status).toBe("a_aguardar_aprovacao");
+    expect(d.approvals.some((a) => a.documentId === "doc-fluxo-a" && a.approverId === "emp-pca" && a.status === "pendente")).toBe(true);
+    expect(doc("doc-fluxo-a").signatureFlow?.at(-1)).toMatchObject({ signerId: "emp-pca", status: "pendente" });
+    expect(d.inbox.some((i) => i.recipientId === "emp-pca" && i.entityId === "doc-fluxo-a" && i.state === "a_tratar")).toBe(true);
+  });
+
+  it("circuito concluído: entrada respondida, documento assinado e saída expedida", () => {
+    const entrada = d.registries.find((r) => r.id === "cor-fluxo-b")!;
+    const saida = d.registries.find((r) => r.id === "cor-fluxo-b-saida")!;
+    expect(entrada.status).toBe("respondido");
+    expect(saida.replyToId).toBe(entrada.id);
+    expect(doc("doc-fluxo-b").locked).toBe(true);
+    expect(d.dispatches.find((x) => x.id === "desp-fluxo-b")!.formalizedById).toBe("emp-sec");
+  });
+
+  it("esclarecimento pendente e despacho por formalizar", () => {
+    expect(doc("doc-fluxo-c").status).toBe("aguarda_esclarecimento");
+    expect(d.clarifications.find((c) => c.documentId === "doc-fluxo-c")?.previousStatus).toBe("a_aguardar_aprovacao");
+    expect(d.dispatches.find((x) => x.id === "desp-fluxo-d")!.formalizedAt).toBeNull();
+  });
+
+  it("circuitos departamentais não envolvem o PCA", () => {
+    for (const id of ["doc-circuito-ops", "doc-circuito-rh", "doc-circuito-com"]) {
+      expect(d.approvals.filter((a) => a.documentId === id).every((a) => a.approverId !== "emp-pca")).toBe(true);
+      expect(d.inbox.filter((i) => i.entityId === id).every((i) => i.recipientId !== "emp-pca")).toBe(true);
+    }
+  });
+
+  it("numeração de protocolo cronológica e única", () => {
+    const ent = d.registries.filter((r) => r.direction === "entrada").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
+    const nums = ent.map((r) => r.protocolNumber);
+    expect(new Set(nums).size).toBe(nums.length);
+    expect([...nums].sort()).toEqual(nums);
+  });
+
+  it("mensagens referem conversas existentes e participantes válidos", () => {
+    const convs = new Map(d.conversations.map((c) => [c.id, c]));
+    for (const m of d.messages) expect(convs.get(m.conversationId)?.participantIds).toContain(m.senderId);
+    expect(d.calls.length).toBeGreaterThan(0);
   });
 });
