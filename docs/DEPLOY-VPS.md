@@ -8,10 +8,10 @@ Guia para publicar o frontend **ALFA 5 — Gestão Documental** no VPS da VIRALI
 | --- | --- | --- |
 | Subdomínio | `alfa5-demo.viralizahost.com` | DNS e conta cPanel |
 | Conta cPanel | `viralizahost` | `ls /var/cpanel/users/` |
-| Directório da aplicação | `/home/viralizahost/alfa5-sigd` | Não pode existir (secção 3) |
+| Directório da aplicação | `/var/www/alfa5-demo` | Criado pelo root e entregue ao utilizador do PM2 (secção 3) |
 | Raiz web do subdomínio | `/home/viralizahost/alfa5-demo.viralizahost.com` | **Diferente** do directório da aplicação |
 | Processo PM2 | `alfa5-demo` | Nome livre em `pm2 list` |
-| Endereço e porta | `127.0.0.1:3003` | Porta livre (secção 2) |
+| Endereço e porta | `127.0.0.1:3015` | Porta livre (secção 2) |
 | Node.js | 20.9 ou superior (CI usa 22) | `node -v` |
 
 O código fonte **nunca** deve ficar dentro da raiz web: o Apache serve apenas `/.well-known/` (validação SSL) a partir dela. Todo o resto é encaminhado para o Next.js.
@@ -53,29 +53,29 @@ Se faltar algum módulo Apache, activá-lo em *WHM → EasyApache 4* (`mod_proxy
 
 Se o `node -v` for inferior a 20.9, **não** actualizar o Node global, que é usado pelas outras aplicações. Pedir orientação antes de continuar.
 
-## 2. Confirmar que a porta 3003 está livre
+## 2. Confirmar que a porta 3015 está livre
 
 ```bash
-ss -ltnp | grep -E ':3003\b' || echo "Porta 3003 livre"
+ss -ltnp | grep -E ':3015\b' || echo "Porta 3015 livre"
 ```
 
 ```bash
 # (root)
-lsof -nP -iTCP:3003 -sTCP:LISTEN || echo "Nenhum processo a escutar na 3003"
+lsof -nP -iTCP:3015 -sTCP:LISTEN || echo "Nenhum processo a escutar na 3015"
 ```
 
 ```bash
-curl -s -m 3 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3003/ ; echo "(000 = nada a responder)"
+curl -s -m 3 -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3015/ ; echo "(000 = nada a responder)"
 ```
 
 ```bash
-# Portas usadas pelas aplicações PM2 do utilizador e referências à 3003 nos proxies do Apache
+# Portas usadas pelas aplicações PM2 do utilizador e referências à 3015 nos proxies do Apache
 pm2 jlist | grep -oE '"PORT":"?[0-9]+' | sort -u
 ```
 
 ```bash
 # (root)
-grep -rn "3003" /etc/apache2/conf.d/userdata/ || echo "3003 não referida nos includes"
+grep -rn "3015" /etc/apache2/conf.d/userdata/ || echo "3015 não referida nos includes"
 ```
 
 Se a porta estiver ocupada, escolher outra (ex.: 3013). Repetir as verificações e usar essa porta no `.env` (secção 5) e no include do Apache (secção 7). A porta **não** deve ser aberta na firewall: a aplicação só escuta em `127.0.0.1`.
@@ -83,8 +83,17 @@ Se a porta estiver ocupada, escolher outra (ex.: 3013). Repetir as verificaçõe
 ## 3. Clonar o repositório privado (chave de implementação só de leitura)
 
 ```bash
-test -e /home/viralizahost/alfa5-sigd && echo "ATENÇÃO: o directório já existe — escolher outro" || echo "Directório livre"
+test -e /var/www/alfa5-demo && echo "ATENÇÃO: o directório já existe — confirmar o conteúdo antes de continuar" || echo "Directório livre"
 ```
+
+O directório `/var/www/alfa5-demo` é criado pelo `root` e entregue ao utilizador que executa o PM2 (o mesmo da secção 1), para que a aplicação nunca corra como `root`:
+
+```bash
+# (root) — substituir UTILIZADOR_PM2 pelo utilizador identificado na secção 1
+install -d -o UTILIZADOR_PM2 -g UTILIZADOR_PM2 -m 750 /var/www/alfa5-demo
+```
+
+O directório fica fora da raiz web do subdomínio: o Apache não serve ficheiros dele, apenas encaminha os pedidos para `127.0.0.1:3015`.
 
 Criar uma chave SSH dedicada, sem palavra-passe, apenas para este repositório:
 
@@ -122,36 +131,36 @@ ssh -T github-alfa5-sigd
 A resposta esperada é *«Hi viralizaoficial98-cloud/SIGD! You've successfully authenticated…»*. Se a porta 22 de saída estiver bloqueada, usar `HostName ssh.github.com` e `Port 443` no bloco acima.
 
 ```bash
-git clone --branch main git@github-alfa5-sigd:viralizaoficial98-cloud/SIGD.git /home/viralizahost/alfa5-sigd
+git clone --branch main git@github-alfa5-sigd:viralizaoficial98-cloud/SIGD.git /var/www/alfa5-demo
 ```
 
 ## 4. Instalar e compilar
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && npm ci
+cd /var/www/alfa5-demo && npm ci
 ```
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && npm run build
+cd /var/www/alfa5-demo && npm run build
 ```
 
 Validação opcional antes de publicar:
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && npm run typecheck && npm run lint && npm test
+cd /var/www/alfa5-demo && npm run typecheck && npm run lint && npm test
 ```
 
 ## 5. Configuração (`.env`)
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && cp .env.example .env && chmod 600 .env
+cd /var/www/alfa5-demo && cp .env.example .env && chmod 600 .env
 ```
 
-Ajustar `PORT` se a 3003 não estiver livre. A aplicação não usa credenciais: **não** colocar chaves, tokens nem palavras-passe neste ficheiro.
+Ajustar `PORT` se a 3015 não estiver livre. A aplicação não usa credenciais: **não** colocar chaves, tokens nem palavras-passe neste ficheiro.
 
 | Variável | Omissão | Função |
 | --- | --- | --- |
-| `PORT` | `3003` | Porta local do Next.js |
+| `PORT` | `3015` | Porta local do Next.js |
 | `APP_HOST` | `127.0.0.1` | Endereço de escuta (manter local) |
 | `NEXT_TELEMETRY_DISABLED` | `1` | Sem telemetria do Next.js |
 
@@ -160,7 +169,7 @@ O `ecosystem.config.cjs` lê estes valores do `.env`. As variáveis da shell tê
 ## 6. Iniciar com o PM2 (apenas `alfa5-demo`)
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && pm2 start ecosystem.config.cjs --only alfa5-demo
+cd /var/www/alfa5-demo && pm2 start ecosystem.config.cjs --only alfa5-demo
 ```
 
 ```bash
@@ -168,7 +177,15 @@ pm2 describe alfa5-demo | grep -E "status|script args|node env|restarts"
 ```
 
 ```bash
-curl -sI http://127.0.0.1:3003/login | grep -iE "^HTTP|x-robots-tag"
+curl -sI http://127.0.0.1:3015/login | grep -iE "^HTTP|x-robots-tag"
+```
+
+Em `script args` deve figurar exactamente `start --hostname 127.0.0.1 --port 3015`, sem repetições: o PM2 executa o binário do Next.js directamente (não `npm start`), pelo que os argumentos não são duplicados.
+
+Se já existir um processo `alfa5-demo` criado com uma configuração anterior (por exemplo, com argumentos duplicados), recriá-lo **apenas a ele** a partir do ficheiro:
+
+```bash
+cd /var/www/alfa5-demo && pm2 delete alfa5-demo && pm2 start ecosystem.config.cjs --only alfa5-demo
 ```
 
 São esperados `HTTP/1.1 200 OK` e `X-Robots-Tag: noindex, nofollow, …`. Depois, guardar a lista de processos para o arranque automático:
@@ -254,8 +271,8 @@ mkdir -p /etc/apache2/conf.d/userdata/std/2_4/viralizahost/alfa5-demo.viralizaho
     # Validações do AutoSSL/DCV servidas pela raiz do documento (não encaminhar)
     ProxyPass /.well-known/ !
 
-    ProxyPass        / http://127.0.0.1:3003/ retry=0 timeout=60
-    ProxyPassReverse / http://127.0.0.1:3003/
+    ProxyPass        / http://127.0.0.1:3015/ retry=0 timeout=60
+    ProxyPassReverse / http://127.0.0.1:3015/
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -382,7 +399,7 @@ São esperados `200` e `X-Robots-Tag: noindex, nofollow`. O redireccionamento de
 curl -sI http://alfa5-demo.viralizahost.com/ | grep -iE "^HTTP|location"
 ```
 
-A porta não pode estar acessível do exterior. Num computador externo, `curl -m 5 http://<IP do VPS>:3003/` deve falhar.
+A porta não pode estar acessível do exterior. Num computador externo, `curl -m 5 http://<IP do VPS>:3015/` deve falhar.
 
 ```bash
 pm2 list
@@ -406,35 +423,35 @@ A plataforma não deve aparecer em motores de pesquisa. Está garantido em quatr
 Publicar apenas código que já está em `main` com os checks do GitHub Actions concluídos com sucesso.
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && git rev-parse --short HEAD | tee ~/.alfa5-demo-versao-anterior
+cd /var/www/alfa5-demo && git rev-parse --short HEAD | tee ~/.alfa5-demo-versao-anterior
 ```
 
 O directório não pode ter alterações locais; a saída do comando seguinte tem de estar vazia:
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && git status --short
+cd /var/www/alfa5-demo && git status --short
 ```
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && git fetch origin main && git log --oneline HEAD..origin/main
+cd /var/www/alfa5-demo && git fetch origin main && git log --oneline HEAD..origin/main
 ```
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && git merge --ff-only origin/main
+cd /var/www/alfa5-demo && git merge --ff-only origin/main
 ```
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && npm ci && npm run build
+cd /var/www/alfa5-demo && npm ci && npm run build
 ```
 
 Só se a compilação terminar sem erros:
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && pm2 reload ecosystem.config.cjs --only alfa5-demo --update-env
+cd /var/www/alfa5-demo && pm2 reload ecosystem.config.cjs --only alfa5-demo --update-env
 ```
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3003/login && pm2 logs alfa5-demo --lines 30 --nostream
+curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:3015/login && pm2 logs alfa5-demo --lines 30 --nostream
 ```
 
 Durante o `npm run build`, a aplicação em execução pode responder com erros durante alguns segundos (a pasta `.next` é substituída). Para evitar esse efeito, publicar fora das horas de utilização.
@@ -442,7 +459,7 @@ Durante o `npm run build`, a aplicação em execução pode responder com erros 
 ### Reverter para a versão anterior
 
 ```bash
-cd /home/viralizahost/alfa5-sigd && git reset --hard "$(cat ~/.alfa5-demo-versao-anterior)" && npm ci && npm run build && pm2 reload ecosystem.config.cjs --only alfa5-demo --update-env
+cd /var/www/alfa5-demo && git reset --hard "$(cat ~/.alfa5-demo-versao-anterior)" && npm ci && npm run build && pm2 reload ecosystem.config.cjs --only alfa5-demo --update-env
 ```
 
 ## 12. Remover a aplicação (se necessário)

@@ -13,10 +13,15 @@
    A porta e o endereço de escuta vêm, por ordem de prioridade:
      1. das variáveis de ambiente da shell (PORT, APP_HOST);
      2. do ficheiro .env no directório da aplicação (ver .env.example);
-     3. dos valores por omissão: 3003 e 127.0.0.1.
+     3. dos valores por omissão: 3015 e 127.0.0.1.
 
    Nota: não se usa a variável HOSTNAME, porque a shell a define com o nome
-   da máquina e faria o Next.js escutar numa interface pública. */
+   da máquina e faria o Next.js escutar numa interface pública.
+
+   Os argumentos --hostname e --port são indicados uma única vez: o PM2 executa
+   directamente o binário do Next.js (e não `npm start`, cujo script já inclui
+   esses argumentos), pelo que não há duplicação. Ver startArgs() e o teste
+   src/config/ecosystem.test.ts. */
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -34,11 +39,16 @@ function readDotEnv(file) {
 }
 
 const dotenv = readDotEnv(path.join(__dirname, ".env"));
-const PORT = Number(process.env.PORT || dotenv.PORT || 3003);
+const PORT = Number(process.env.PORT || dotenv.PORT || 3015);
 const HOST = process.env.APP_HOST || dotenv.APP_HOST || "127.0.0.1";
 
 if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535) {
   throw new Error(`PORT inválida: ${PORT}. Indique uma porta entre 1024 e 65535.`);
+}
+
+/** Argumentos do `next start`, sem duplicação de --hostname/--port. */
+function startArgs(host, port) {
+  return ["start", "--hostname", host, "--port", String(port)];
 }
 
 module.exports = {
@@ -47,7 +57,7 @@ module.exports = {
       name: "alfa5-demo",
       cwd: __dirname,
       script: path.join(__dirname, "node_modules", "next", "dist", "bin", "next"),
-      args: ["start", "--hostname", HOST, "--port", String(PORT)],
+      args: startArgs(HOST, PORT),
       exec_mode: "fork",
       instances: 1,
       autorestart: true,

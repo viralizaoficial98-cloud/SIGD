@@ -36,6 +36,8 @@ O circuito (`Document.signatureFlow`) é definido na criação do documento («O
 - As etapas são assinadas **por ordem**; após cada assinatura, o documento segue para o signatário seguinte (caixa de entrada e notificação).
 - Enquanto houver etapas por assinar, o estado é **Aguarda assinatura** e o documento **não pode ser concluído**.
 - Concluída a última etapa, o estado passa a **Assinado** e a versão fica **bloqueada**.
+- Enquanto o documento estiver em **Aguarda esclarecimento**, a aprovação e a assinatura ficam indisponíveis (interface e serviços); retomam após a resposta.
+- Ninguém assina em nome de outro: o serviço só aceita a assinatura do utilizador actual.
 - Uma **nova versão** marca as assinaturas anteriores como substituídas e reinicia o circuito: exige nova aprovação e nova assinatura.
 
 O separador **Assinaturas** do documento lista signatário, cargo, departamento, data, hora, versão e estado de cada etapa.

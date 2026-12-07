@@ -1,10 +1,22 @@
-/* Teste de fumo de ponta a ponta (Playwright).
-   Pré-requisito: aplicação a correr (npm run dev ou npm run build && npm start).
-   Utilização: BASE_URL=http://localhost:3000 node scripts/e2e-smoke.mjs
-   Percorre as rotas principais com vários perfis, em desktop e mobile,
-   e falha se houver erros de execução, páginas em branco, texto proibido
-   (SIGD, demonstração, protótipo) ou scroll horizontal. Verifica ainda a
-   identidade, a navegação por perfil e o fluxo «Aprovar e Assinar». */
+/* Testes de ponta a ponta (Playwright) — cenários funcionais da plataforma.
+   Pré-requisito: aplicação a correr (npm run build && npm start, ou npm run dev).
+   Utilização: BASE_URL=http://127.0.0.1:3015 node scripts/e2e-smoke.mjs
+
+   Os dados vivem apenas na memória do navegador: os cenários que envolvem vários
+   utilizadores alternam de utilizador pela interface e navegam no próprio cliente,
+   para que o estado (registos, mensagens, assinaturas) se mantenha.
+
+   Cenários (§16):
+    1 login com as 5 categorias            11 envio e resposta de mensagens
+    2 PCA sem acções de criação/registo     12 ciclo de esclarecimento
+    3 rotas administrativas bloqueadas      13 estados das chamadas
+    4 abrir todos os documentos da caixa    14 PCA aprova e assina
+    5 documento com processo sem sair       15 documento assinado bloqueado
+    6 Secretário regista correspondência    16 permissões do Secretariado e do GAT
+    7 outros perfis não registam            17 menus, botões e rotas
+    8 encaminhamento para departamento      18 responsividade
+    9 circuito chefe → administração → PCA  19 tema claro e escuro
+   10 conversa contextual                   20 sem erros de consola nem ligações quebradas */
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -17,174 +29,409 @@ try {
 }
 const { chromium, devices } = playwright;
 
-const BASE = process.env.BASE_URL ?? "http://localhost:3000";
+const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3015";
+const SESSION_KEY = "alfa5-sigd-sessao";
+const IGNORED = [/favicon/i, /Download the React DevTools/i];
+/* Termos que não podem aparecer em texto visível. */
+const FORBIDDEN = /SIGD|demonstra[cç][aã]o|\bdemo\b|prot[oó]tipo|simula[cç][aã]o|simulad[oa]/i;
+
 const ROUTES = [
-  "/dashboard", "/minha-area", "/meus-documentos", "/meu-perfil", "/caixa-de-entrada", "/notificacoes", "/documentos", "/documentos/novo", "/documentos/modelos", "/documentos/favoritos",
-  "/protocolo", "/protocolo/entrada", "/protocolo/saida", "/correspondencias", "/correspondencias/recebidas", "/correspondencias/expedidas", "/arquivo",
+  "/dashboard", "/caixa-de-entrada", "/meus-documentos", "/meu-perfil", "/notificacoes", "/documentos", "/documentos/novo", "/documentos/modelos", "/documentos/favoritos",
+  "/protocolo-correspondencias", "/protocolo-correspondencias/novo", "/protocolo-correspondencias/cor-fluxo-a", "/mensagens", "/arquivo",
   "/processos", "/processos/novo", "/processos/workflows", "/aprovacoes", "/despachos", "/tarefas", "/calendario", "/contratos", "/reunioes", "/actas",
   "/comunicacao", "/organograma", "/departamentos", "/funcionarios", "/produtividade", "/relatorios", "/auditoria", "/configuracoes",
   "/configuracoes/utilizadores", "/configuracoes/perfis", "/configuracoes/permissoes", "/configuracoes/departamentos", "/configuracoes/workflows", "/configuracoes/modelos",
+  "/documentos/doc-fluxo-a",
 ];
-const PROFILES = ["u-pca", "u-chefe-rh", "u-func-ops", "u-admin-sis"];
-const IGNORED = [/favicon/i, /Download the React DevTools/i];
-/* Termos que não podem aparecer em texto visível. */
-const FORBIDDEN = /SIGD|demonstra[cç][aã]o|\bdemo\b|prot[oó]tipo|simulad[oa]/i;
+const PROFILES = ["u-pca", "u-secretariado", "u-admin-sis", "u-adm-af", "u-chefe-rh", "u-func-ops"];
 
 const failures = [];
+const passed = [];
 const browser = await chromium.launch();
+const check = (cond, msg) => { if (!cond) failures.push(msg); return !!cond; };
 
-async function run(label, contextOpts, users, routes) {
+/* ------------------------------------------------------------- utilitários */
+async function open(viewport = { width: 1440, height: 900 }, extra = {}) {
+  const context = await browser.newContext({ viewport, ...extra });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !IGNORED.some((r) => r.test(m.text()))) errors.push(m.text()); });
+  return { context, page, errors };
+}
+async function loginAs(page, userId, path = "/dashboard") {
+  await page.goto(`${BASE}/login`);
+  await page.evaluate(([k, id]) => sessionStorage.setItem(k, JSON.stringify({ state: { userId: id, remember: true, sidebarCollapsed: false }, version: 0 })), [SESSION_KEY, userId]);
+  await page.goto(BASE + path, { waitUntil: "networkidle", timeout: 90_000 });
+}
+/** Navegação no cliente (mantém os dados em memória). */
+async function go(page, path) {
+  await page.evaluate((p) => window.next.router.push(p), path);
+  await page.waitForURL((u) => u.pathname + u.search === path || u.pathname === path.split("?")[0], { timeout: 15_000 });
+  await page.waitForTimeout(500);
+}
+/** Alterna o utilizador pela interface (mantém os dados em memória). */
+async function switchUser(page, label) {
+  await page.getByTestId("alternar-utilizador").first().click();
+  await page.getByRole("button", { name: new RegExp(label) }).first().click();
+  await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
+  await page.waitForTimeout(500);
+}
+const denied = async (page) => /Acesso negado/i.test(await page.locator("main").innerText().catch(() => ""));
+async function scenario(n, title, fn) {
+  const before = failures.length;
+  try { await fn(); } catch (e) { failures.push(`[${n}] ${title}: excepção — ${e.message.split("\n")[0]}`); }
+  if (failures.length === before) passed.push(`${n}. ${title}`);
+  process.stdout.write(failures.length === before ? "✓" : "✗");
+}
+
+/* ------------------------------------------------------------- 1. Login */
+await scenario(1, "Login com as 5 categorias", async () => {
+  const { context, page, errors } = await open();
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
+  check(await page.locator("img[src*='alfa5-logo']").count(), "[1] logótipo ausente no login");
+  const groups = page.locator("[data-group]");
+  check((await groups.count()) === 5, `[1] esperadas 5 categorias, encontradas ${await groups.count()}`);
+  for (const g of ["pca", "secretariado_gat", "executivo", "chefia", "tecnico"]) {
+    await page.locator(`[data-group='${g}']`).click();
+    check((await page.locator(`[data-group='${g}']`).getAttribute("aria-checked")) === "true", `[1] categoria ${g} sem estado seleccionado`);
+    if (g !== "pca") check(await page.locator("[data-user]").count() > 1, `[1] categoria ${g} sem selecção secundária de utilizadores`);
+  }
+  await page.locator("[data-group='chefia']").click();
+  await page.locator("[data-user='u-chefe-rh']").click();
+  await page.getByRole("button", { name: /Entrar/ }).click();
+  await page.waitForURL(/\/dashboard/, { timeout: 15_000 });
+  check(await page.getByTestId("saudacao").count(), "[1] visão geral não apresentada após o login");
+  check(!errors.length, `[1] erros: ${errors.join(" | ")}`);
+  await context.close();
+});
+
+/* ------------------------------------------------------------- 2 e 3. PCA */
+await scenario(2, "PCA sem acções de criação, registo ou configuração", async () => {
+  const { context, page, errors } = await open();
+  await loginAs(page, "u-pca");
+  check(await page.getByTestId("painel-executivo").count(), "[2] painel executivo do PCA ausente");
+  check(!(await page.getByTestId("novo-documento").count()), "[2] PCA vê «Novo Documento»");
+  const nav = await page.locator("nav[aria-label='Navegação principal']").first().innerText();
+  for (const l of ["Visão Geral", "Caixa de Entrada", "Documentos", "Protocolo e Correspondências", "Processos", "Aprovações e Despachos", "Arquivo Digital", "Organograma", "Departamentos", "Funcionários", "Mensagens", "Relatórios"]) check(nav.includes(l), `[2] menu do PCA sem «${l}»`);
+  for (const l of ["Configurações", "Meus Documentos"]) check(!nav.includes(l), `[2] menu do PCA não devia ter «${l}»`);
+  const qa = await page.getByTestId("accoes-rapidas").innerText();
+  for (const l of ["Consultar Aprovações", "Assinaturas Pendentes", "Consultar Processos", "Consultar Relatórios"]) check(qa.includes(l), `[2] acção rápida «${l}» em falta`);
+  await go(page, "/protocolo-correspondencias");
+  check(!(await page.getByTestId("novo-registo").count()), "[2] PCA vê «Novo Registo»");
+  await go(page, "/documentos/doc-fluxo-a");
+  await page.getByRole("button", { name: /Mais/ }).click();
+  const menu = await page.getByRole("menu").innerText().catch(() => "");
+  for (const l of ["Editar", "Duplicar", "Nova versão", "Definir signatários"]) check(!menu.includes(l), `[2] PCA vê «${l}» no documento`);
+  await page.keyboard.press("Escape");
+  check(!errors.length, `[2] erros: ${errors.join(" | ")}`);
+  await context.close();
+});
+
+await scenario(3, "Rotas administrativas bloqueadas ao PCA", async () => {
+  const { context, page } = await open();
+  await loginAs(page, "u-pca");
+  for (const r of ["/configuracoes", "/configuracoes/utilizadores", "/configuracoes/permissoes", "/protocolo-correspondencias/novo", "/documentos/novo", "/processos/novo", "/processos/workflows"]) {
+    await go(page, r);
+    check(await denied(page), `[3] PCA acede a ${r}`);
+  }
+  await context.close();
+});
+
+/* ------------------------------------------------------------- 4 e 5. Caixa de entrada */
+await scenario(4, "Abrir todos os documentos da caixa de entrada", async () => {
+  for (const user of ["u-pca", "u-chefe-ops", "u-secretariado"]) {
+    const { context, page, errors } = await open();
+    await loginAs(page, user, "/caixa-de-entrada?estado=todos");
+    const items = page.getByTestId("item-caixa");
+    const n = await items.count();
+    check(n > 0, `[4] ${user}: caixa de entrada vazia`);
+    for (let i = 0; i < Math.min(n, 25); i++) {
+      await items.nth(i).click();
+      const title = await page.getByTestId("titulo-item").innerText();
+      check(!/indisponível/i.test(title), `[4] ${user}: item ${i + 1} sem documento/processo associado`);
+      for (const f of ["Remetente", "Departamento de origem", "Tipo", "Data de recepção", "Prioridade", "Prazo", "Estado", "Processo", "Acção solicitada"]) {
+        if (i === 0) check((await page.getByTestId("campos-item").innerText()).includes(f), `[4] campo «${f}» em falta`);
+      }
+      const btn = page.getByTestId("abrir-documento");
+      if (await btn.count()) {
+        await btn.click();
+        const sheet = page.getByTestId("pre-visualizacao-documento");
+        await sheet.waitFor({ timeout: 5000 });
+        const ok = await sheet.getByTestId("document-paper").count() || /Documento indisponível/.test(await sheet.innerText());
+        check(ok, `[4] ${user}: item ${i + 1} — pré-visualização sem conteúdo`);
+        await page.keyboard.press("Escape");
+        await sheet.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+      } else {
+        check(await page.getByTestId("documentos-processo").count(), `[4] ${user}: item ${i + 1} de processo sem lista de documentos`);
+      }
+    }
+    check(!errors.length, `[4] ${user}: erros: ${errors.slice(0, 3).join(" | ")}`);
+    await context.close();
+  }
+});
+
+await scenario(5, "Documento ligado a processo aberto sem sair da caixa", async () => {
+  let found = false;
+  for (const user of ["u-pca", "u-adm-af", "u-adm-ao", "u-chefe-rh", "u-chefe-ops", "u-chefe-fin", "u-func-ops"]) {
+    const { context, page } = await open();
+    await loginAs(page, user, "/caixa-de-entrada?estado=todos");
+    const items = page.getByTestId("item-caixa");
+    const n = await items.count();
+    for (let i = 0; i < n && !found; i++) {
+      await items.nth(i).click();
+      if (!(await page.getByTestId("consultar-processo").count())) continue;
+      found = true;
+      check(await page.getByTestId("abrir-documento").count(), "[5] acção principal «Abrir Documento» ausente");
+      await page.getByTestId("abrir-documento").click();
+      await page.getByTestId("pre-visualizacao-documento").waitFor({ timeout: 5000 });
+      check(/\/caixa-de-entrada/.test(page.url()), "[5] abrir o documento saiu da caixa de entrada");
+      await page.getByTestId("separador-historico").click();
+      await page.keyboard.press("Escape");
+    }
+    await context.close();
+    if (found) break;
+  }
+  check(found, "[5] nenhum item com documento associado a processo");
+});
+
+/* ------------------------------------------------------------- 6, 7 e 8. Protocolo */
+const SUBJECT = `Pedido de visita técnica ${Date.now().toString().slice(-5)}`;
+await scenario(6, "Secretário autorizado regista correspondência (e 8: encaminha ao departamento)", async () => {
+  const { context, page, errors } = await open();
+  await loginAs(page, "u-secretariado");
+  check(await page.getByTestId("painel-secretariado").count(), "[6] painel do Secretariado ausente");
+  await go(page, "/protocolo-correspondencias");
+  await page.getByTestId("novo-registo").click();
+  await page.waitForURL(/\/novo/);
+  await page.locator("[data-nature='correspondencia_recebida']").click();
+  await page.getByRole("button", { name: /Seguinte/ }).click();
+  await page.locator("#r-subject").fill(SUBJECT);
+  await page.locator("#r-sender").fill("Complexo Logístico Exemplo");
+  if (!(await page.locator("#r-recipient").inputValue())) await page.locator("#r-recipient").fill("ALFA 5, S.A.");
+  await page.locator("#r-unit").selectOption("ops");
+  await page.getByRole("button", { name: /Seguinte/ }).click();
+  await page.getByTestId("confirmar-registo").click();
+  await page.getByText(/PROTO\/ENT\//).first().waitFor({ timeout: 10_000 });
+  // 8: o chefe do departamento recebe o registo na caixa de entrada (mesma sessão do navegador).
+  await switchUser(page, "Chefe de Departamento — Operativo");
+  await go(page, "/caixa-de-entrada?estado=todos");
+  check((await page.getByTestId("lista-caixa").innerText()).includes(SUBJECT), "[8] registo não chegou à caixa do chefe do departamento");
+  check(!errors.length, `[6] erros: ${errors.join(" | ")}`);
+  await context.close();
+});
+
+await scenario(7, "Outros perfis não registam", async () => {
+  for (const user of ["u-sec-ass", "u-chefe-rh", "u-admin-sis", "u-func-ops", "u-adm-af"]) {
+    const { context, page } = await open();
+    await loginAs(page, user, "/dashboard");
+    await go(page, "/protocolo-correspondencias");
+    check(!(await page.getByTestId("novo-registo").count()), `[7] ${user} vê «Novo Registo»`);
+    await go(page, "/protocolo-correspondencias/novo");
+    check(await denied(page), `[7] ${user} acede ao registo`);
+    await context.close();
+  }
+});
+
+/* ------------------------------------------------------------- 9 a 15. Circuito completo */
+await scenario(9, "Circuito chefe → administração → PCA, conversa, esclarecimento, chamada, assinatura e bloqueio", async () => {
+  const { context, page, errors } = await open();
+  await loginAs(page, "u-pca", "/caixa-de-entrada");
+  // 9: o documento do circuito chega ao PCA, encaminhado pelo administrador, com a autoria do chefe.
+  const item = page.getByTestId("item-caixa").filter({ hasText: "Proposta de reforço do dispositivo" }).first();
+  check(await item.count(), "[9] proposta do circuito completo ausente da caixa do PCA");
+  await item.click();
+  check((await page.getByTestId("campos-item").innerText()).includes("Administrador"), "[9] remetente (Administrador) não identificado");
+  check(await page.getByTestId("assinar").count(), "[9] acção «Aprovar e Assinar» ausente");
+
+  // 10: conversa contextual com o responsável.
+  await page.getByTestId("conversar-responsavel").click();
+  const panel = page.getByTestId("painel-mensagens");
+  await panel.waitFor({ timeout: 5000 });
+  const ctxText = await panel.getByTestId("chat-contexto").innerText();
+  check(/Proposta de reforço/.test(ctxText), "[10] contexto do documento ausente na conversa");
+  check(/Elaborado por|Autor/i.test(ctxText), "[10] autor original não identificado na conversa");
+
+  // 11: envio e resposta.
+  await panel.getByLabel("Mensagem").fill("Confirme, por favor, o número de vigilantes propostos.");
+  await panel.getByLabel("Enviar").click();
+  await page.keyboard.press("Escape");
+  await switchUser(page, "Chefe de Departamento — Operativo");
+  await page.getByTestId("abrir-mensagens").click();
+  const p2 = page.getByTestId("painel-mensagens");
+  await p2.getByText(/Presidente|Confirme, por favor/).first().click().catch(() => {});
+  await p2.getByText("Confirme, por favor, o número de vigilantes propostos.").first().waitFor({ timeout: 5000 });
+  await p2.getByLabel("Mensagem").fill("Confirmo: 12 vigilantes e duas rondas nocturnas.");
+  await p2.getByLabel("Mensagem").press("Enter");
+
+  // 13: chamada (a chamar → recebida → em curso → terminada).
+  await p2.getByLabel("Chamada de voz").click();
+  check((await page.getByTestId("estado-chamada").innerText()).includes("A chamar"), "[13] estado «A chamar» ausente");
+  await page.keyboard.press("Escape");
+  await switchUser(page, "Presidente do Conselho de Administração");
+  const call = page.getByTestId("chamada");
+  await call.waitFor({ timeout: 5000 });
+  check((await call.getAttribute("data-state")) === "recebida", "[13] chamada recebida não apresentada ao destinatário");
+  await call.getByRole("button", { name: /Atender/ }).click();
+  await page.waitForTimeout(1200);
+  check(/\d{2}:\d{2}/.test(await page.getByTestId("estado-chamada").innerText()), "[13] duração da chamada não apresentada");
+  await call.getByRole("button", { name: /Desligar microfone/ }).click();
+  await call.getByRole("button", { name: /Terminar/ }).click();
+  await call.waitFor({ state: "detached", timeout: 5000 });
+
+  // 12: ciclo de esclarecimento.
+  await go(page, "/documentos/doc-fluxo-a");
+  await page.getByTestId("solicitar-esclarecimento").click();
+  await page.getByTestId("questao-esclarecimento").fill("Indique a fonte de financiamento do reforço proposto.");
+  await page.getByTestId("enviar-esclarecimento").click();
+  await page.getByTestId("esclarecimento-pendente").waitFor({ timeout: 5000 });
+  check(!(await page.getByTestId("accao-assinar").count()), "[12] assinatura disponível durante o esclarecimento");
+  await switchUser(page, "Chefe de Departamento — Operativo");
+  await go(page, "/documentos/doc-fluxo-a");
+  await page.getByTestId("responder-esclarecimento").click();
+  await page.getByTestId("resposta-esclarecimento").fill("Financiamento pela revisão do contrato em vigor, sem impacto adicional.");
+  await page.getByTestId("enviar-resposta-esclarecimento").click();
+  await page.getByTestId("esclarecimento-respondido").waitFor({ timeout: 5000 });
+
+  // 14: PCA aprova e assina.
+  await switchUser(page, "Presidente do Conselho de Administração");
+  await go(page, "/documentos/doc-fluxo-a");
+  await page.getByTestId("accao-assinar").click();
+  await page.getByTestId("seguinte-posicionar").click();
+  await page.getByTestId("confirmar-assinatura").click();
+  await page.getByTestId("confirmar-e-assinar").click();
+  await page.getByText(/assinado com sucesso/i).first().waitFor({ timeout: 10_000 });
+  await page.keyboard.press("Escape");
+
+  // 15: documento assinado bloqueado; nenhum utilizador o pode editar.
+  await page.waitForTimeout(500);
+  check(await page.getByText(/Bloqueado para edição/).count(), "[15] documento assinado sem indicação de bloqueio");
+  await switchUser(page, "Chefe de Departamento — Operativo");
+  await go(page, "/documentos/doc-fluxo-a");
+  await page.getByRole("button", { name: /Mais/ }).click();
+  check(!(await page.getByRole("menuitem", { name: /^Editar$/ }).count()), "[15] autor pode editar documento assinado");
+  await page.keyboard.press("Escape");
+
+  // Secretariado formaliza despacho e regista a resposta (fim do circuito).
+  await switchUser(page, "Secretária Executiva");
+  await go(page, "/despachos");
+  const f = page.getByTestId("formalizar-despacho").first();
+  if (check(await f.count(), "[9] nenhum despacho para formalizar no Secretariado")) {
+    await f.click();
+    await page.getByRole("button", { name: /^Formalizar$/ }).click();
+    await page.getByText(/Formalizado por/).first().waitFor({ timeout: 5000 });
+  }
+  await go(page, "/protocolo-correspondencias/novo?resposta=cor-fluxo-a");
+  await page.getByRole("button", { name: /Seguinte/ }).click();
+  await page.getByTestId("confirmar-registo").click();
+  await page.getByText(/PROTO\/SAI\//).first().waitFor({ timeout: 10_000 });
+  await go(page, "/protocolo-correspondencias/cor-fluxo-a");
+  check(/Respondido/.test(await page.locator("main").innerText()), "[9] registo de entrada não ficou «Respondido»");
+  check(!errors.length, `[9-15] erros: ${errors.slice(0, 3).join(" | ")}`);
+  await context.close();
+});
+for (const n of [10, 11, 12, 13, 14, 15]) if (!failures.some((f) => f.startsWith(`[${n}]`)) && !failures.some((f) => f.startsWith("[9"))) passed.push(`${n}. (incluído no circuito completo)`);
+
+/* ------------------------------------------------------------- 16. Secretariado e GAT */
+await scenario(16, "Permissões do Secretariado e da administração da plataforma", async () => {
+  const { context, page } = await open();
+  await loginAs(page, "u-admin-sis");
+  await go(page, "/configuracoes/utilizadores");
+  check(!(await denied(page)), "[16] GAT sem acesso à gestão de utilizadores");
+  check(await page.getByRole("button", { name: /delegações/i }).count(), "[16] gestão de delegações ausente");
+  await go(page, "/protocolo-correspondencias");
+  check(!(await page.getByTestId("novo-registo").count()), "[16] administração da plataforma vê «Novo Registo»");
+  await go(page, "/aprovacoes");
+  check(await denied(page), "[16] administração da plataforma acede a aprovações");
+  await context.close();
+  const s = await open();
+  await loginAs(s.page, "u-secretariado");
+  await go(s.page, "/configuracoes/utilizadores");
+  check(await denied(s.page), "[16] Secretário autorizado acede à gestão de utilizadores");
+  await s.context.close();
+});
+
+/* ------------------------------------------------------------- 17, 18, 19 e 20 */
+async function sweep(label, contextOpts, users, routes, theme) {
   for (const user of users) {
-    const context = await browser.newContext(contextOpts);
-    const page = await context.newPage();
-    let errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    page.on("console", (m) => { if (m.type() === "error" && !IGNORED.some((r) => r.test(m.text()))) errors.push(m.text()); });
-    await page.goto(`${BASE}/login`);
-    await page.evaluate((id) => sessionStorage.setItem("alfa5-sigd-sessao", JSON.stringify({ state: { userId: id, remember: true, sidebarCollapsed: false }, version: 0 })), user);
+    const { context, page, errors } = await open(contextOpts.viewport, contextOpts);
+    if (theme) await context.addInitScript((t) => localStorage.setItem("theme", t), theme);
+    await loginAs(page, user, "/dashboard");
     for (const route of routes) {
-      errors = [];
+      errors.length = 0;
       await page.goto(BASE + route, { waitUntil: "networkidle", timeout: 90_000 });
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(300);
       const h1 = (await page.locator("main h1").first().textContent({ timeout: 5000 }).catch(() => "")) ?? "";
       const text = await page.locator("body").innerText().catch(() => "");
       const bad = text.match(FORBIDDEN);
       if (bad) errors.push(`texto proibido visível: «${bad[0]}»`);
-      const title = await page.title();
-      if (FORBIDDEN.test(title)) errors.push(`texto proibido no título: «${title}»`);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
-      if (overflow) errors.push("scroll horizontal na página");
-      const status = !h1.trim() ? "SEM TÍTULO" : errors.length ? "ERRO" : "ok";
-      if (status !== "ok") failures.push(`[${label}] ${user} ${route}: ${status} ${errors.slice(0, 2).join(" | ")}`);
-      process.stdout.write(status === "ok" ? "." : "F");
+      if (FORBIDDEN.test(await page.title())) errors.push("texto proibido no título");
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) errors.push("scroll horizontal na página");
+      if (theme === "dark" && !(await page.evaluate(() => document.documentElement.classList.contains("dark")))) errors.push("tema escuro não aplicado");
+      if (!h1.trim()) errors.push("página sem título");
+      if (errors.length) failures.push(`[${label}] ${user} ${route}: ${errors.slice(0, 2).join(" | ")}`);
     }
     await context.close();
   }
 }
 
-const login = async (page, id) => {
-  await page.goto(`${BASE}/login`);
-  await page.evaluate((u) => sessionStorage.setItem("alfa5-sigd-sessao", JSON.stringify({ state: { userId: u, remember: true, sidebarCollapsed: false }, version: 0 })), id);
-};
-const check = (cond, msg) => { if (!cond) failures.push(msg); };
-
-// Identidade e navegação: logótipo, menu simplificado e visão geral por perfil.
-async function identityAndNavigation() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
-  check(await page.locator("img[src*='alfa5-logo']").count(), "[identidade] logótipo original ausente no login");
-  check(/plataforma de gestão documental/i.test(await page.locator("body").innerText()), "[identidade] subtítulo do login em falta");
-  await login(page, "u-pca");
-  await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
-  for (const id of ["saudacao", "kpis", "accoes-rapidas", "documentos-atencao", "novo-documento", "alternar-utilizador"]) check(await page.getByTestId(id).count(), `[visão geral] elemento «${id}» em falta`);
-  const nav = await page.locator("nav[aria-label='Navegação principal']").first().innerText();
-  for (const label of ["Visão Geral", "Caixa de Entrada", "Meus Documentos", "Documentos", "Protocolo", "Processos", "Arquivo Digital", "Organograma", "Relatórios"]) check(nav.includes(label), `[navegação] «${label}» em falta`);
-  for (const label of ["Contratos", "Reuniões", "Tarefas", "Calendário", "Produtividade", "Auditoria"]) check(!nav.includes(label), `[navegação] «${label}» não devia estar no menu principal`);
-  await login(page, "u-admin-sis");
-  await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
-  const navAdmin = await page.locator("nav[aria-label='Navegação principal']").first().innerText();
-  check(!navAdmin.includes("Gestão documental") && !navAdmin.includes("Arquivo Digital"), "[navegação] Administrador de Sistema vê a gestão documental");
-  check(!(await page.getByTestId("novo-documento").count()), "[navegação] Administrador de Sistema vê «Novo Documento»");
-  await page.goto(`${BASE}/configuracoes`, { waitUntil: "networkidle" });
-  check(await page.getByTestId("repor-dados").count(), "[configurações] «Repor dados iniciais» em falta na área técnica");
-  await context.close();
-}
-
-// Minha Assinatura: desenhar na tela e carregar um ficheiro PNG (utilizador sem assinatura registada).
-async function profileSignature() {
-  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await login(page, "u-func-ops");
-  await page.goto(`${BASE}/meu-perfil?seccao=assinatura`, { waitUntil: "networkidle" });
-  check(!(await page.getByTestId("minha-assinatura").count()), "[perfil] utilizador sem assinatura já apresenta uma assinatura");
-  const canvas = page.getByTestId("signature-canvas");
-  const c = await canvas.boundingBox();
-  await page.mouse.move(c.x + 40, c.y + c.height / 2);
-  await page.mouse.down();
-  for (let i = 1; i <= 12; i++) await page.mouse.move(c.x + 40 + i * 25, c.y + c.height / 2 + (i % 2 ? -25 : 25), { steps: 3 });
-  await page.mouse.up();
-  await page.getByTestId("confirmar-desenho").click();
-  await page.getByTestId("minha-assinatura").waitFor({ timeout: 5000 }).catch(() => failures.push("[perfil] assinatura desenhada não ficou registada"));
-  // Substituir por um ficheiro carregado (PNG gerado no navegador).
-  await page.getByRole("button", { name: /Substituir/ }).click();
-  await page.getByRole("tab", { name: /Carregar Ficheiro/ }).click();
-  const png = await page.evaluate(() => {
-    const cv = document.createElement("canvas"); cv.width = 400; cv.height = 140;
-    const g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 400, 140);
-    g.strokeStyle = "#1a2b6d"; g.lineWidth = 4; g.beginPath(); g.moveTo(30, 100); g.bezierCurveTo(120, 10, 200, 130, 370, 40); g.stroke();
-    return cv.toDataURL("image/png").split(",")[1];
-  });
-  await page.getByTestId("signature-file").setInputFiles({ name: "assinatura.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
-  await page.getByTestId("confirmar-carregamento").click();
-  await page.getByTestId("minha-assinatura").waitFor({ timeout: 5000 }).catch(() => failures.push("[perfil] assinatura carregada não ficou registada"));
-  check(await page.getByText(/Carregada em/).count(), "[perfil] origem «Carregada» não apresentada");
-  check(!errors.length, `[perfil] erros: ${errors.join(" | ")}`);
-  await context.close();
-}
-
-// Fluxo de assinatura: Adm. AF aprova e assina, posiciona a assinatura e confirma; o PCA recebe a etapa seguinte.
-async function signatureFlow() {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  await login(page, "u-adm-af");
-  await page.goto(`${BASE}/aprovacoes`, { waitUntil: "networkidle" });
-  const btn = page.getByRole("button", { name: "Aprovar e Assinar" }).first();
-  if (!(await btn.count())) { failures.push("[assinatura] botão «Aprovar e Assinar» não encontrado"); await context.close(); return; }
-  await btn.click();
-  await page.getByTestId("seguinte-posicionar").click();
-  await page.getByTestId("posicao-personalizada").click();
-  const box = page.getByTestId("signature-placement");
-  await box.scrollIntoViewIfNeeded();
-  const b = await box.boundingBox();
-  await page.mouse.move(b.x + 20, b.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(b.x - 80, b.y - 120, { steps: 6 });
-  await page.mouse.up();
-  check(await page.getByTestId("approve-sign-dialog").count(), "[assinatura] o diálogo fechou ao arrastar a assinatura");
-  check(await page.getByTestId("confirmar-e-assinar").isDisabled(), "[assinatura] permite assinar sem confirmação expressa");
-  await page.getByTestId("confirmar-assinatura").click();
-  await page.getByTestId("confirmar-e-assinar").click();
-  await page.getByText(/assinado com sucesso/).waitFor({ timeout: 10_000 }).catch(() => failures.push("[assinatura] confirmação de sucesso não apresentada"));
-  check(!errors.length, `[assinatura] erros: ${errors.join(" | ")}`);
-  await context.close();
-
-  // O PCA tem documentos à espera da sua assinatura e vê a acção principal «Assinar».
-  const ctx2 = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const p2 = await ctx2.newPage();
-  await login(p2, "u-pca");
-  await p2.goto(`${BASE}/aprovacoes`, { waitUntil: "networkidle" });
-  const card = p2.getByTestId("aguardam-assinatura");
-  if (!(await card.count())) failures.push("[assinatura] PCA sem a lista «Aguardam a sua assinatura»");
-  else {
-    await card.getByRole("link").first().click();
-    await p2.waitForURL(/\/documentos\//);
-    await p2.waitForLoadState("networkidle");
-    check(await p2.getByTestId("accao-assinar").count(), "[assinatura] acção principal «Assinar» em falta");
-    await p2.getByTestId("tab-assinaturas").click();
-    check(await p2.getByTestId("painel-assinaturas").count(), "[assinatura] separador «Assinaturas» sem painel");
+await scenario(17, "Menus, botões e rotas por perfil", async () => {
+  await sweep("17", { viewport: { width: 1440, height: 900 } }, PROFILES, ROUTES);
+  // Cada entrada do menu leva a uma página permitida.
+  for (const user of PROFILES) {
+    const { context, page } = await open();
+    await loginAs(page, user);
+    const hrefs = await page.locator("nav[aria-label='Navegação principal'] a[href^='/']").evaluateAll((as) => [...new Set(as.map((a) => a.getAttribute("href")))]);
+    for (const h of hrefs) { await go(page, h); check(!(await denied(page)), `[17] ${user}: entrada de menu ${h} sem acesso`); }
+    await context.close();
   }
-  await ctx2.close();
-}
+  // Rotas antigas redireccionam para o módulo unificado.
+  const { context, page } = await open();
+  await loginAs(page, "u-secretariado");
+  for (const [from, to] of [["/protocolo", "tab=entradas"], ["/correspondencias", "/protocolo-correspondencias"], ["/correspondencias/recebidas", "tab=recebidas"], ["/protocolo/entrada", "/protocolo-correspondencias/novo"]]) {
+    await page.goto(BASE + from, { waitUntil: "networkidle" });
+    check(page.url().includes(to), `[17] redireccionamento ${from} → ${page.url()}`);
+  }
+  await context.close();
+});
 
-await run("desktop", { viewport: { width: 1440, height: 900 } }, PROFILES, ROUTES);
-const MAIN = ["/dashboard", "/caixa-de-entrada", "/meus-documentos", "/documentos", "/documentos/novo", "/aprovacoes", "/processos", "/organograma", "/meu-perfil"];
-await run("portátil", { viewport: { width: 1280, height: 800 } }, ["u-pca"], MAIN);
-await run("tablet", { ...devices["iPad (gen 7)"] }, ["u-chefe-rh"], MAIN);
-await run("mobile", { ...devices["iPhone 13"] }, ["u-pca", "u-func-ops"], MAIN);
-await identityAndNavigation();
-await profileSignature();
-await signatureFlow();
+const MAIN = ["/dashboard", "/caixa-de-entrada", "/documentos", "/protocolo-correspondencias", "/aprovacoes", "/processos", "/mensagens", "/organograma", "/documentos/doc-fluxo-a"];
+await scenario(18, "Responsividade (portátil, tablet e telemóvel)", async () => {
+  await sweep("18-portátil", { viewport: { width: 1280, height: 800 } }, ["u-pca"], MAIN);
+  await sweep("18-tablet", { ...devices["iPad (gen 7)"] }, ["u-secretariado"], MAIN);
+  await sweep("18-telemóvel", { ...devices["iPhone 13"] }, ["u-pca", "u-chefe-ops"], MAIN);
+});
+
+await scenario(19, "Tema claro e escuro", async () => {
+  await sweep("19-escuro", { viewport: { width: 1440, height: 900 } }, ["u-pca", "u-secretariado"], MAIN, "dark");
+  await sweep("19-claro", { viewport: { width: 1440, height: 900 } }, ["u-chefe-rh"], MAIN, "light");
+});
+
+await scenario(20, "Sem erros de consola nem ligações quebradas", async () => {
+  const { context, page, errors } = await open();
+  await loginAs(page, "u-pca");
+  const seen = new Set();
+  for (const r of ["/dashboard", "/caixa-de-entrada", "/protocolo-correspondencias", "/aprovacoes", "/despachos", "/processos", "/relatorios"]) {
+    await page.goto(BASE + r, { waitUntil: "networkidle" });
+    const links = await page.locator("main a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    links.forEach((l) => seen.add(l.split("#")[0]));
+  }
+  const list = [...seen].slice(0, 120);
+  for (const href of list) {
+    const res = await page.request.get(BASE + href);
+    check(res.status() < 400, `[20] ligação quebrada ${href} (${res.status()})`);
+  }
+  check(!errors.length, `[20] erros de consola: ${errors.slice(0, 3).join(" | ")}`);
+  await context.close();
+});
+
 await browser.close();
-
 console.log("\n");
+console.log(`Cenários concluídos: ${passed.length}`);
+passed.forEach((p) => console.log(`  ✓ ${p}`));
 if (failures.length) {
-  console.error(`Falhas (${failures.length}):\n` + failures.join("\n"));
+  console.error(`\nFalhas (${failures.length}):\n` + failures.join("\n"));
   process.exit(1);
 }
-console.log("Teste de fumo concluído sem falhas.");
+console.log("\nTestes de ponta a ponta concluídos sem falhas.");
 process.exit(0);

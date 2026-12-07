@@ -30,9 +30,9 @@ O motor `src/lib/permissions` serve apenas para **simular a experiência**. Em p
 
 - **Autenticação** real (SSO/Active Directory/OIDC), sessões seguras, MFA para perfis administrativos.
 - **Autorização** aplicada no servidor em cada pedido (perfil + âmbito hierárquico + nível de confidencialidade + categorias restritas, ex.: processamento salarial). O frontend nunca deve receber dados não autorizados.
-- **Segregação de funções**: o Administrador de Sistema gere contas mas não acede a conteúdo confidencial.
-- **Auditoria** gerada no servidor, imutável (append-only), com carimbo temporal fiável e retenção definida. O registo actual é simulado e não tem valor probatório.
-- **Assinaturas** com certificados qualificados e validação; as assinaturas actuais são simuladas e sem validade jurídica.
+- **Segregação de funções**: a administração da plataforma (delegação do GAT) gere contas mas não acede a conteúdo confidencial nem confere poderes de aprovação.
+- **Auditoria** gerada no servidor, imutável (append-only), com carimbo temporal fiável e retenção definida. O registo actual vive no navegador e não tem valor probatório.
+- **Assinaturas** com certificados qualificados e validação; as assinaturas actuais são imagens sem validade jurídica.
 - **Ficheiros**: armazenamento seguro, antivírus, cifra em repouso, URLs temporários, controlo de versões.
 - **Notificações e e-mail** por serviço próprio; actualmente nada é enviado.
 
@@ -57,6 +57,10 @@ O motor `src/lib/permissions` serve apenas para **simular a experiência**. Em p
 
 As referências (`{UNIDADE}/{TIPO}/{ANO}/{SEQ}`) e os números de protocolo devem ser atribuídos pelo servidor de forma transaccional, para evitar duplicações.
 
-## Assistente
+## Mensagens e chamadas
 
-O ALFA Assistente é baseado em regras sobre os dados visíveis. Uma versão com IA deverá correr no servidor, com acesso apenas a documentos autorizados ao utilizador e registo das consultas.
+`MessageService` e `CallService` (`src/services/contracts.ts`) mantêm conversas e estados de chamada apenas em memória. Numa fase posterior:
+
+- mensagens entregues por WebSocket/SSE a partir do servidor, com persistência e controlo de acesso por documento/processo;
+- chamadas de voz e vídeo com WebRTC, sinalização própria e servidor TURN institucional; o acesso à câmara e ao microfone só será pedido quando existirem chamadas reais;
+- presença calculada no servidor.

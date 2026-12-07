@@ -32,7 +32,7 @@ Compilação de produção:
 npm run build && npm start
 ```
 
-Em produção, `npm start` escuta em `127.0.0.1` e na porta `PORT` (por omissão 3003). Para escutar em todas as interfaces durante testes locais, usar `npm run start:local` (porta 3000).
+Em produção, `npm start` escuta em `127.0.0.1` e na porta `PORT` (por omissão 3015). Para escutar em todas as interfaces durante testes locais, usar `npm run start:local` (porta 3000).
 
 ## Publicação no VPS
 
@@ -44,7 +44,7 @@ Publicação com PM2 (`ecosystem.config.cjs`, processo `alfa5-demo`) atrás do A
 | --- | --- |
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | Compilação de produção |
-| `npm start` | Servir a compilação de produção em `127.0.0.1:${PORT:-3003}` |
+| `npm start` | Servir a compilação de produção em `127.0.0.1:${PORT:-3015}` |
 | `npm run start:local` | Servir a compilação de produção em todas as interfaces (porta 3000) |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Verificação de tipos TypeScript |
@@ -58,36 +58,38 @@ Publicação com PM2 (`ecosystem.config.cjs`, processo `alfa5-demo`) atrás do A
 - Símbolo isolado (recorte do original) em `public/branding/alfa5-simbolo.png`, usado na barra lateral recolhida e como ícone do separador (`src/app/icon.png`, `src/app/apple-icon.png`).
 - Cores institucionais: `#168B55` (principal), `#43A263` (secundária), `#103B2B` (escura), `#F5F7F6` (fundo), `#E2E8E4` (contornos), `#17251E` (texto).
 
-## Navegação simplificada
+## Navegação por perfil
 
 | Grupo | Entradas |
 | --- | --- |
-| Área de trabalho | Visão Geral · Caixa de Entrada · Meus Documentos |
-| Gestão documental | Documentos · Protocolo · Correspondências · Processos · Aprovações e Despachos · Arquivo Digital |
+| Área de trabalho (PCA: «Área executiva») | Visão Geral · Caixa de Entrada · Meus Documentos (excepto PCA) |
+| Gestão documental | Documentos · Protocolo e Correspondências · Processos · Aprovações e Despachos · Arquivo Digital |
 | Organização | Organograma · Departamentos · Funcionários |
-| Administração | Relatórios · Configurações |
+| Comunicação | Mensagens |
+| Supervisão | Relatórios |
+| Administração | Configurações (apenas com a delegação «Administração da plataforma») |
 
-- Botão destacado **+ Novo Documento** no topo da barra lateral.
-- Contadores apenas quando existem pendências.
-- O menu adapta-se ao perfil: o Administrador de Sistema não vê a gestão documental.
-- Funcionalidades secundárias (contratos, reuniões, actas, comunicação interna, calendário, tarefas, editor de fluxos, assistente, produtividade, auditoria, notificações, favoritos e modelos) **mantêm o código e as rotas**, mas saíram do menu principal: estão integradas nos tipos de documento, nas Configurações, nos Relatórios, no sino de notificações e em «Meus Documentos». Ver `SECONDARY_ROUTES` em `src/config/navigation.ts`.
+- **PCA:** perfil executivo — consulta, decide, aprova, assina e emite despachos. Não cria, não regista, não configura nem arquiva (bloqueado também nos serviços). Visão Geral mínima, sem excesso de gráficos.
+- **+ Novo Documento** apenas para quem elabora ou regista documentos.
+- **Caixa de Entrada:** cada item mostra título, referência, remetente e cargo, departamento de origem, tipo, data, prioridade, prazo, estado, processo e acção solicitada; o documento abre num painel lateral sem sair da caixa; itens de processo listam os documentos do processo.
+- **Protocolo e Correspondências:** módulo único com registo pelo Secretário autorizado (ver [docs/PROTOCOLO-E-CORRESPONDENCIAS.md](docs/PROTOCOLO-E-CORRESPONDENCIAS.md)). As rotas antigas `/protocolo` e `/correspondencias` redireccionam.
+- **Mensagens e chamadas:** conversas contextuais por documento, painel rápido e chamadas com estados locais, sem acesso à câmara ou microfone (ver [docs/COMUNICACAO-INTERNA.md](docs/COMUNICACAO-INTERNA.md)).
+- **Esclarecimentos:** pedido formal que coloca o documento em «Aguarda Esclarecimento» (ver [docs/ESCLARECIMENTOS.md](docs/ESCLARECIMENTOS.md)).
+- Funcionalidades secundárias (contratos, reuniões, actas, comunicação interna, calendário, tarefas, editor de fluxos, produtividade, auditoria, notificações, favoritos e modelos) mantêm o código e as rotas fora do menu principal (`SECONDARY_ROUTES` em `src/config/navigation.ts`).
 
-## Utilizadores de teste
+## Entrada e utilizadores de teste
 
-Em **Alternar utilizador** (barra superior) é possível mudar de perfil a qualquer momento.
+O ecrã de entrada apresenta cinco categorias (com ícone, descrição e selecção animada); as categorias com vários utilizadores mostram uma segunda selecção. Em **Alternar utilizador** (barra superior) é possível mudar de utilizador a qualquer momento, sem perder os dados em memória.
 
-| Conta | Perfil |
+| Categoria | Utilizadores |
 | --- | --- |
-| PCA | Presidente do Conselho de Administração |
-| Administradora AF | Administração e Finanças |
-| Administrador AO | Área Operativa |
-| Administrador Independente | Consulta não executiva |
-| Chefe de RH / Operativo | Chefe de Departamento |
-| Chefe de Secção — Compras | Chefe de Secção |
-| Secretariado | Protocolo e correspondência |
-| Funcionário — Área Mineira / Comercial | Funcionário |
-| Auditor Interno | Auditoria (leitura) |
-| Administrador de Sistema | Utilizadores e configurações, **sem acesso a conteúdo confidencial** |
+| Presidente do Conselho de Administração | PCA |
+| Secretariado e Gabinete de Apoio Técnico | Secretária Executiva (**Secretário autorizado**) · Assistente Administrativa do Secretariado (sem registo) · Responsável de Tecnologias de Informação (**Administração da plataforma**) · Auditor Interno Chefe |
+| Administrador Executivo | Administradora AF · Administrador AO · Administrador Independente |
+| Chefe de Departamento | RH · Contabilidade e Finanças · Comercial · Operativo · Património · Transporte de Valores · CENFORSEG · Chefe de Secção — Compras |
+| Técnico / Funcionário | Técnico Operativo — Área Mineira · Técnica de Marketing e Vendas |
+
+Os circuitos de referência (completo até ao PCA, concluído, esclarecimento, despacho por formalizar e circuitos departamentais) estão descritos em [docs/FLUXOS-DOCUMENTAIS.md](docs/FLUXOS-DOCUMENTAIS.md).
 
 A reposição dos dados iniciais está em **Configurações → Área técnica → Repor dados iniciais**.
 
@@ -103,15 +105,21 @@ Resumo (detalhe em [docs/ASSINATURAS.md](docs/ASSINATURAS.md)):
 
 ## Documentação
 
-- [Arquitectura frontend](docs/ARQUITECTURA-FRONTEND.md)
-- [Publicação no VPS](docs/DEPLOY-VPS.md)
+- [Hierarquia organizacional](docs/HIERARQUIA.md)
+- [Permissões e perfis (matriz centralizada)](docs/PERMISSOES-E-PERFIS.md)
+- [Matriz de responsabilidades](docs/MATRIZ-DE-RESPONSABILIDADES.md)
+- [Secretariado, GAT e administração da plataforma](docs/SECRETARIADO-E-ADMINISTRACAO.md)
+- [Protocolo e Correspondências](docs/PROTOCOLO-E-CORRESPONDENCIAS.md)
+- [Fluxos documentais e circuitos de referência](docs/FLUXOS-DOCUMENTAIS.md)
+- [Comunicação interna: mensagens e chamadas](docs/COMUNICACAO-INTERNA.md)
+- [Pedidos de esclarecimento](docs/ESCLARECIMENTOS.md)
 - [Assinaturas](docs/ASSINATURAS.md)
-- [Fluxos documentais e estados](docs/FLUXOS-DOCUMENTAIS.md)
-- [Guia de apresentação](docs/GUIA-DE-DEMONSTRACAO.md)
+- [Testes e validação](docs/TESTES-E-VALIDACAO.md)
+- [Publicação no VPS](docs/DEPLOY-VPS.md)
+- [Guia de apresentação](docs/GUIA-DE-APRESENTACAO.md)
+- [Arquitectura frontend](docs/ARQUITECTURA-FRONTEND.md)
 - [Design system](docs/DESIGN-SYSTEM.md)
 - [Integração futura com backend](docs/INTEGRACAO-FUTURA-BACKEND.md)
-- [Permissões e perfis](docs/PERMISSOES-E-PERFIS.md)
-- [Testes e validação](docs/TESTES-E-VALIDACAO.md)
 
 ## Limitações conhecidas
 
@@ -120,5 +128,6 @@ Resumo (detalhe em [docs/ASSINATURAS.md](docs/ASSINATURAS.md)):
 - As assinaturas são imagens sem certificado digital e **sem validade jurídica**; as assinaturas dos dados iniciais são traços fictícios gerados automaticamente.
 - Ficheiros carregados não são enviados para nenhum servidor.
 - O "PDF" de relatórios utiliza a impressão do navegador ("Guardar como PDF").
-- Os circuitos de tramitação e o organograma são exemplos a validar com a ALFA 5.
+- Os circuitos de tramitação são exemplos a validar com a ALFA 5; a hierarquia segue a estrutura de referência.
+- As chamadas são locais (sem áudio nem vídeo reais) e a disponibilidade é indicativa.
 - Os campos de data nativos seguem o idioma do navegador; a aplicação apresenta todas as datas em DD/MM/AAAA.
