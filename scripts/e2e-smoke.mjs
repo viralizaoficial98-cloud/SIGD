@@ -224,6 +224,8 @@ await scenario(6, "Secretário autorizado regista correspondência (e 8: encamin
   await context.close();
 });
 
+if (passed.some((p) => p.startsWith("6."))) passed.push("8. (incluído no cenário 6)");
+
 await scenario(7, "Outros perfis não registam", async () => {
   for (const user of ["u-sec-ass", "u-chefe-rh", "u-admin-sis", "u-func-ops", "u-adm-af"]) {
     const { context, page } = await open();
