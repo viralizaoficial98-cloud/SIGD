@@ -15,9 +15,11 @@ Na semente:
 
 | Utilizador | Perfil | Delegações |
 | --- | --- | --- |
-| Teresa Kiala Domingos (Secretária Executiva) | Secretariado | Secretário autorizado |
+| Teresa Kiala Domingos (Secretária Executiva — «Secretário» na entrada rápida) | Secretariado | Secretário autorizado · Administração da plataforma |
 | Graça Muhongo Tavares (Assistente Administrativa) | Secretariado | — (consulta e apoio, sem registo) |
 | Nelson Kapinga Lopes (Responsável de Tecnologias de Informação) | Apoio Técnico | Administração da plataforma |
+
+As duas delegações continuam separadas: a Assistente Administrativa demonstra o perfil sem delegações e o Responsável de TI a administração da plataforma sem registo oficial. Nenhuma delas confere poderes de aprovação ou de assinatura.
 
 ## Atribuir ou retirar uma delegação
 

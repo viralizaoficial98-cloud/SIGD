@@ -170,18 +170,18 @@ export function effectivePermissions(roleId: RoleId, delegations: readonly Deleg
   return set;
 }
 
-/* ---------- Categorias simplificadas do ecrã de entrada ---------- */
+/* ---------- Entrada rápida (ecrã de entrada e «Alternar utilizador») ---------- */
 
-export type LoginGroupId = "pca" | "secretariado_gat" | "executivo" | "chefia" | "tecnico";
+/** Funcionário do Departamento de Contabilidade e Finanças usado na entrada rápida
+ *  (colaborador existente na estrutura: Técnico Financeiro da Secção de Finanças). */
+export const FIN_TECH_EMPLOYEE_ID = "emp-054";
 
-export const LOGIN_GROUPS: { id: LoginGroupId; title: string; description: string; roles: RoleId[] }[] = [
-  { id: "pca", title: "Presidente do Conselho de Administração", description: "Supervisão, decisão, aprovação e assinatura.", roles: ["pca"] },
-  { id: "secretariado_gat", title: "Secretariado e Gabinete de Apoio Técnico", description: "Registo, encaminhamento e administração da plataforma.", roles: ["secretariado", "apoio_tecnico", "auditor"] },
-  { id: "executivo", title: "Administrador Executivo", description: "Análise, aprovação e autorização no pelouro.", roles: ["admin_af", "admin_op", "admin_indep"] },
-  { id: "chefia", title: "Chefe de Departamento", description: "Análise técnica, pareceres e encaminhamento.", roles: ["chefe_dep", "chefe_sec"] },
-  { id: "tecnico", title: "Técnico / Funcionário", description: "Elaboração e tratamento de documentos atribuídos.", roles: ["funcionario"] },
+/** Os cinco utilizadores de entrada rápida, por ordem hierárquica. Os restantes
+ *  utilizadores continuam a existir e disponíveis nos módulos internos. */
+export const QUICK_ACCESS: { userId: string; title: string; description: string }[] = [
+  { userId: "u-pca", title: "Presidente do Conselho de Administração (PCA)", description: "Decisões, autorizações, assinaturas e supervisão institucional." },
+  { userId: "u-secretariado", title: "Secretário", description: "Protocolo, correspondências, formalização de despachos e administração da plataforma, conforme as permissões atribuídas." },
+  { userId: "u-adm-af", title: "Administrador de Administração e Finanças", description: "Supervisão administrativa e financeira, análise e aprovação de documentos." },
+  { userId: "u-chefe-fin", title: "Chefe do Departamento de Finanças", description: "Gestão documental do departamento, análise, elaboração de pareceres e encaminhamento de documentos." },
+  { userId: "u-func-fin", title: "Funcionário", description: "Elaboração de documentos, execução de tarefas e acompanhamento de processos." },
 ];
-
-export function loginGroupOf(roleId: RoleId): LoginGroupId {
-  return LOGIN_GROUPS.find((g) => g.roles.includes(roleId))!.id;
-}

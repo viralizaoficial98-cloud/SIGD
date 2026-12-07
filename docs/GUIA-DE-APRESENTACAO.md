@@ -1,6 +1,6 @@
 # Guia de apresentação
 
-Preparação: abrir a aplicação e, no ecrã de entrada, escolher a categoria e o utilizador. Antes de cada apresentação, usar **Configurações → Área técnica → Repor dados iniciais** (como Responsável de TI) ou recarregar a página. O botão **Alternar utilizador** (barra superior) troca de utilizador sem perder os dados em memória.
+Preparação: abrir a aplicação e, no ecrã de entrada, seleccionar um dos cinco utilizadores e carregar em **Entrar**; os restantes estão em **Alternar utilizador → Outros utilizadores**. Antes de cada apresentação, usar **Configurações → Área técnica → Repor dados iniciais** (como Responsável de TI) ou recarregar a página. O botão **Alternar utilizador** (barra superior) troca de utilizador sem perder os dados em memória.
 
 > Todos os dados são fictícios. Os circuitos apresentados são exemplos a validar.
 
@@ -15,11 +15,11 @@ Preparação: abrir a aplicação e, no ecrã de entrada, escolher a categoria e
 5. Voltar ao **PCA** → no documento, **Solicitar Esclarecimento** ao Chefe — Operativo: o documento fica «Aguarda Esclarecimento» e a assinatura deixa de estar disponível.
 6. **Chefe — Operativo** responde no documento; o documento regressa a «Aguarda aprovação».
 7. **PCA** → **Aprovar e Assinar** (posicionar e confirmar). O documento fica assinado e bloqueado.
-8. **Secretária Executiva** → *Aprovações e Despachos → Despachos*: **Formalizar** o despacho pendente; *Protocolo e Correspondências* → registo `cor-fluxo-a` → **Registar resposta** (saída em resposta); a entrada passa a «Respondido».
+8. **Secretário** (Secretária Executiva) → *Aprovações e Despachos → Despachos*: **Formalizar** o despacho pendente; *Protocolo e Correspondências* → registo `cor-fluxo-a` → **Registar resposta** (saída em resposta); a entrada passa a «Respondido».
 
 ## Cenário 1 — Correspondência recebida
 
-1. **Secretária Executiva** → *Protocolo e Correspondências* → **Novo Registo**.
+1. **Secretário** (Secretária Executiva) → *Protocolo e Correspondências* → **Novo Registo**.
 2. Natureza «Correspondência recebida» → dados (assunto, remetente, departamento **Recursos Humanos**, responsável) → confirmar com **Encaminhar de imediato**.
 3. É gerado o número **PROTO/ENT/…** e o comprovativo imprimível.
 4. **Chefe de RH** → *Caixa de Entrada*: o registo aparece por tratar; **Confirmar recepção** no registo e tratar o documento associado.
@@ -38,7 +38,7 @@ Preparação: abrir a aplicação e, no ecrã de entrada, escolher a categoria e
 
 1. **Chefe de Departamento — Contabilidade e Finanças** → *Caixa de Entrada*: pedido de esclarecimento pendente sobre `doc-fluxo-c`; **Responder ao esclarecimento**. O documento regressa a «Aguarda aprovação».
 2. **PCA** → *Aprovações e Despachos* → seleccionar o documento → **Aprovar** com despacho.
-3. **Secretária Executiva** → *Despachos*: o despacho do PCA aguarda formalização → **Formalizar**; o destinatário recebe-o na caixa de entrada.
+3. **Secretário** (Secretária Executiva) → *Despachos*: o despacho do PCA aguarda formalização → **Formalizar**; o destinatário recebe-o na caixa de entrada.
 
 ## Cenário 4 — Controlo de acesso
 

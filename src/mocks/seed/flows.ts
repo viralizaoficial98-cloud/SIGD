@@ -9,6 +9,7 @@
    E. Circuitos departamentais que não chegam ao PCA:
       E1 funcionário → chefe (aprovação pendente), E2 chefe → administradora (assinado),
       E3 técnica → chefe → parecer jurídico (pendente). */
+import { FIN_TECH_EMPLOYEE_ID } from "@/config/roles";
 import { buildSignatureFlow } from "@/mocks/signatures/flows";
 import type {
   Approval, Attachment, CallRecord, ChatMessage, ClarificationRequest, Conversation, Dispatch, Document, DocumentStatus, DocumentTypeId, Employee,
@@ -241,6 +242,19 @@ export function seedFlows(c: FlowContext) {
   });
   inbox({ recipientId: "emp-jur", senderId: "emp-com", entityType: "documento", entityId: e3.id, kind: "parecer", receivedAt: ago(2, 11), deadline: ago(-1, 17), read: false, state: "a_tratar", note: "Parecer sobre as cláusulas de responsabilidade antes do envio ao cliente." });
   inbox({ recipientId: "emp-mkt-tec", senderId: "emp-com", entityType: "documento", entityId: e3.id, kind: "conhecimento", receivedAt: ago(2, 11), deadline: null, read: true, state: "aguardar_resposta", note: "Enviada para parecer jurídico." });
+
+  /* E4 — circuito do Departamento de Contabilidade e Finanças: funcionário → chefe de departamento. */
+  const finTech = emp.get(FIN_TECH_EMPLOYEE_ID);
+  if (finTech) {
+    const e4 = doc({
+      id: "doc-circuito-fin", unitId: "fin", typeId: "relatorio", category: "Financeiro", title: "Relatório de reconciliação bancária — Novembro", subject: "Reconciliação bancária mensal",
+      authorId: finTech.id, responsibleId: "emp-fin", recipient: "Departamento de Contabilidade e Finanças", createdAt: ago(2, 9), status: "a_aguardar_aprovacao", priority: "normal", confidentiality: 2, deadline: ago(-3, 17),
+      content: "<p>Reconciliação das contas bancárias de Novembro (valores fictícios). Identificadas duas diferenças de data de valor, já regularizadas.</p>",
+      history: [h(ago(2, 9), finTech.id, "criacao", "Documento criado", `Elaborado por ${finTech.name}, ${finTech.position}.`), h(ago(2, 10), finTech.id, "encaminhamento", "Aprovação solicitada", `Submetido a ${emp.get("emp-fin")?.name}`)],
+    });
+    c.approvals.push({ id: "ap-circuito-fin", documentId: e4.id, processId: null, requestedById: finTech.id, approverId: "emp-fin", requestedAt: ago(2, 10), dueAt: ago(-3, 17), status: "pendente", decidedAt: null, comment: "Para análise e validação do Chefe de Departamento.", forwardedToId: null });
+    inbox({ recipientId: "emp-fin", senderId: finTech.id, entityType: "documento", entityId: e4.id, kind: "aprovacao", receivedAt: ago(2, 10), deadline: ago(-3, 17), read: false, state: "a_tratar", note: "Para análise e validação do Chefe de Departamento." });
+  }
 
   // Despachos da Presidência existentes ficam formalizados pelo Secretariado.
   c.dispatches.forEach((d) => {
