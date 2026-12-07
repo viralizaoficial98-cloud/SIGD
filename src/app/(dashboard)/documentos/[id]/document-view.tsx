@@ -6,7 +6,10 @@ import { toast } from "sonner";
 import {
   Archive, ArrowLeft, CheckCircle2, ChevronDown, Copy, CornerUpLeft, Download, FileSignature, FileText, FileX2, Gavel, GitBranch, History, Info, Link2, Lock, Maximize2,
   MessageSquareText, Minus, Paperclip, PenLine, Plus, Printer, Send, ShieldCheck, Star, ThumbsUp, Trash2, Upload, Users, XCircle,
+  MessageCircleQuestion,
 } from "lucide-react";
+import { ClarificationBanner, RequestClarificationDialog, canRequestClarification, usePendingClarification } from "@/components/documents/clarification-dialogs";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { DOCUMENT_TYPES } from "@/config/document-types";
 import { CONFIDENTIALITY, PRIORITY } from "@/config/labels";
 import { AccessDenied } from "@/components/layout/access-denied";
@@ -30,7 +33,7 @@ import { Field, Input, NativeSelect, Textarea } from "@/components/ui/input";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger, Tabs, TabsContent, UnderlineTabsList, UnderlineTabsTrigger, Tooltip } from "@/components/ui/menu";
 import { useAccess } from "@/hooks/use-access";
 import { useLookups } from "@/hooks/use-visible";
-import { can, canDeleteDocument, canEditDocument, canViewDocument } from "@/lib/permissions";
+import { can, canAny, canDeleteDocument, canEditDocument, canViewDocument } from "@/lib/permissions";
 import { isDocOpen } from "@/lib/metrics";
 import { unitPath } from "@/lib/org";
 import { formatDate, formatDateTime, formatRelative, formatSignatureDate } from "@/lib/utils/dates";
@@ -64,7 +67,7 @@ export function DocumentView() {
   return <DocumentDetail doc={doc} />;
 }
 
-type DialogKind = null | "encaminhar" | "parecer" | "aprovacao" | "emitir_parecer" | "decisao" | "assinar" | "aprovar_assinar" | "despacho" | "versao" | "editar" | "concluir" | "arquivar" | "eliminar" | "renomear" | "signatarios";
+type DialogKind = null | "encaminhar" | "parecer" | "aprovacao" | "emitir_parecer" | "decisao" | "assinar" | "aprovar_assinar" | "despacho" | "versao" | "editar" | "concluir" | "arquivar" | "eliminar" | "renomear" | "signatarios" | "esclarecimento";
 
 const STAGES = ["Recebido", "Em análise", "Parecer", "Aprovação", "Assinatura", "Encaminhamento / Arquivo"];
 
@@ -125,7 +128,9 @@ function DocumentDetail({ doc }: { doc: Document }) {
 
   const myApproval = approvals.find((a) => a.documentId === doc.id && a.approverId === me && a.status === "pendente");
   const opinionRequested = inbox.some((i) => i.entityId === doc.id && i.recipientId === me && i.kind === "parecer" && i.state !== "concluido");
-  const maySign = canSignNow(doc, me, approvals);
+  const pendingClar = usePendingClarification(doc.id);
+  const awaitingClar = doc.status === "aguarda_esclarecimento";
+  const maySign = canSignNow(doc, me, approvals) && !awaitingClar;
   const signNeeded = !!doc.requiresSignature || !!doc.signatureFlow?.length;
   const editable = canEditDocument(ctx, doc);
   const open = isDocOpen(doc) || doc.status === "rascunho";
@@ -136,8 +141,9 @@ function DocumentDetail({ doc }: { doc: Document }) {
   const unitName = unit.get(doc.unitId)?.name ?? "";
   const version = doc.versions[doc.versions.length - 1]?.version ?? "1.0";
   const step = currentSignatureStep(doc);
+  const chatWith = [doc.responsibleId, doc.authorId].find((id) => id && id !== me) ?? null;
   const canArchive = can(ctx, "arquivo.administrar") && !["arquivado", "rascunho"].includes(doc.status) && !hasPendingSignatures(doc);
-  const canFlow = (doc.authorId === me || editable || can(ctx, "aprovacoes.decidir")) && !doc.locked && !["rejeitado", "arquivado", "concluido"].includes(doc.status);
+  const canFlow = canAny(ctx, "documentos.elaborar", "documentos.registar") && (doc.authorId === me || editable || can(ctx, "aprovacoes.decidir")) && !doc.locked && !["rejeitado", "arquivado", "concluido"].includes(doc.status);
 
   const download = async () => {
     const active = doc.signatures.filter((s) => !s.superseded);
@@ -160,7 +166,7 @@ function DocumentDetail({ doc }: { doc: Document }) {
   // Acção principal conforme a etapa.
   const primary = maySign
     ? { label: myApproval ? "Aprovar e Assinar" : "Assinar", icon: <FileSignature />, run: () => setDlg(myApproval ? "aprovar_assinar" : "assinar"), testid: "accao-assinar" }
-    : myApproval
+    : myApproval && !awaitingClar
       ? { label: "Aprovar", icon: <ThumbsUp />, run: () => decide("aprovado"), testid: "accao-aprovar" }
       : opinionRequested
         ? { label: "Emitir parecer", icon: <MessageSquareText />, run: () => setDlg("emitir_parecer"), testid: "accao-parecer" }
@@ -189,6 +195,8 @@ function DocumentDetail({ doc }: { doc: Document }) {
         <div className="flex flex-wrap items-center gap-2" data-print-hide data-testid="barra-accoes">
           {primary && <Button onClick={primary.run} data-testid={primary.testid} className={cn(maySign && "bg-gradient-to-r from-[#168B55] to-[#43A263] shadow-[0_6px_18px_-8px_rgba(22,139,85,0.8)]")}>{primary.icon} {primary.label}</Button>}
           {maySign && myApproval && <Button variant="outline" onClick={() => decide("aprovado")}><ThumbsUp /> Aprovar</Button>}
+          {canRequestClarification(ctx, doc, pendingClar) && <Button variant="outline" onClick={() => setDlg("esclarecimento")} data-testid="solicitar-esclarecimento"><MessageCircleQuestion /> <span className="hidden sm:inline">Solicitar Esclarecimento</span></Button>}
+          {chatWith && <StartChatButton employeeId={chatWith} documentId={doc.id} processId={doc.processId} label="Conversar com o Responsável" />}
           {open && can(ctx, "documentos.encaminhar") && doc.status !== "rascunho" && <Button variant="outline" onClick={() => setDlg("encaminhar")}><Send /> Encaminhar</Button>}
           <Tooltip content="Imprimir"><Button variant="outline" onClick={print}><Printer /> <span className="hidden sm:inline">Imprimir</span></Button></Tooltip>
           <Tooltip content="Descarregar"><Button variant="outline" onClick={download}><Download /> <span className="hidden sm:inline">Descarregar</span></Button></Tooltip>
@@ -199,7 +207,7 @@ function DocumentDetail({ doc }: { doc: Document }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost">Mais <ChevronDown /></Button></DropdownMenuTrigger>
             <DropdownMenuContent className="w-64">
-              {myApproval && (<>
+              {myApproval && !awaitingClar && (<>
                 <DropdownMenuLabel>Decisão</DropdownMenuLabel>
                 <DropdownMenuItem onSelect={() => decide("aprovado_obs")}><ThumbsUp /> Aprovar com observações</DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => decide("devolvido")}><CornerUpLeft /> Devolver para correcção</DropdownMenuItem>
@@ -225,8 +233,9 @@ function DocumentDetail({ doc }: { doc: Document }) {
       </div>
 
       <StageTracker doc={doc} />
+      <ClarificationBanner doc={doc} />
 
-      {(myApproval || maySign) && (
+      {(myApproval || maySign) && !awaitingClar && (
         <div className="flex flex-col gap-3 rounded-xl border border-warning/40 bg-warning-soft/70 px-4 py-3 sm:flex-row sm:items-center sm:justify-between" data-print-hide>
           <p className="text-[13.5px]">
             <strong>{maySign ? (myApproval ? "Aguarda a sua aprovação e assinatura." : `Aguarda a sua assinatura${step ? ` (${step.label.toLowerCase()})` : ""}.`) : "Aguarda a sua decisão."}</strong>{" "}
@@ -391,6 +400,7 @@ function DocumentDetail({ doc }: { doc: Document }) {
       {myApproval && <DecisionDialog key={decision} open={dlg === "decisao"} onOpenChange={(v) => !v && setDlg(null)} approvalId={myApproval.id} doc={doc} initial={decision} />}
       <ApproveSignDialog open={dlg === "aprovar_assinar" || dlg === "assinar"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} approvalId={myApproval?.id} withApproval={dlg === "aprovar_assinar"} />
       <SignatoriesDialog open={dlg === "signatarios"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} />
+      <RequestClarificationDialog open={dlg === "esclarecimento"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} />
       <DispatchDialog open={dlg === "despacho"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} />
       <NewVersionDialog open={dlg === "versao"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} />
       <EditSheet open={dlg === "editar"} onOpenChange={(v) => !v && setDlg(null)} doc={doc} />

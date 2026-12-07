@@ -61,7 +61,7 @@ function Detail({ m }: { m: Meeting }) {
         </div>
         {organizer && (
           <div className="flex flex-wrap gap-2">
-            {m.status === "agendada" && <Button onClick={() => { services.meetings.convoke(m.id); toast.success("Convocatória enviada", { description: `${m.participantIds.length} participantes notificados (simulação).` }); }}><Megaphone /> Convocar</Button>}
+            {m.status === "agendada" && <Button onClick={() => { services.meetings.convoke(m.id); toast.success("Convocatória enviada", { description: `${m.participantIds.length} participantes notificados.` }); }}><Megaphone /> Convocar</Button>}
             {["agendada", "convocada"].includes(m.status) && <Button variant="outline" onClick={() => { services.meetings.markHeld(m.id); setTab("acta"); toast.success("Reunião marcada como realizada"); }}><CheckCircle2 /> Marcar como realizada</Button>}
           </div>
         )}

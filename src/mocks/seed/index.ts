@@ -12,6 +12,7 @@ import { generateContent, TEMPLATES_SEED } from "@/mocks/documents/content";
 import { assignUnitHeads, generateEmployees } from "@/mocks/employees/employees";
 import { WORKFLOWS_SEED } from "@/mocks/workflows/workflows";
 import { applySeedSignatureFlows, seedUserSignatures } from "@/mocks/signatures/flows";
+import { seedFlows } from "./flows";
 import type {
   Announcement, Approval, AppSettings, ArchiveFolder, Attachment, AuditAction, AuditLog, Confidentiality, Contract, ContractStatus, ContractType,
   ActiveCall, CallRecord, ChatMessage, ClarificationRequest, Conversation, Dispatch, Document, DocumentStatus, DocumentTemplate, DocumentTypeId, DocumentVersion, Employee, FileKind,
@@ -673,15 +674,18 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
     });
     registries.push(reg);
   }
-  // Numeração de protocolo cronológica
-  const entSorted = registries.filter((p) => p.direction === "entrada").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
-  const saiSorted = registries.filter((p) => p.direction === "saida").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
-  const entStart = 243 - entSorted.length;
-  const saiStart = 124 - saiSorted.length;
-  entSorted.forEach((p, i) => (p.protocolNumber = `PROTO/ENT/${year}/${String(entStart + i + 1).padStart(6, "0")}`));
-  saiSorted.forEach((p, i) => (p.protocolNumber = `PROTO/SAI/${year}/${String(saiStart + i + 1).padStart(6, "0")}`));
-  sequences[`PROTO/ENT/${year}`] = 243;
-  sequences[`PROTO/SAI/${year}`] = 124;
+  // Numeração de protocolo cronológica (repetida após os circuitos de referência).
+  const numberRegistries = () => {
+    const entSorted = registries.filter((p) => p.direction === "entrada").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
+    const saiSorted = registries.filter((p) => p.direction === "saida").sort((a, b) => a.registeredAt.localeCompare(b.registeredAt));
+    const entStart = 243 - entSorted.length;
+    const saiStart = 124 - saiSorted.length;
+    entSorted.forEach((p, i) => (p.protocolNumber = `PROTO/ENT/${year}/${String(entStart + i + 1).padStart(6, "0")}`));
+    saiSorted.forEach((p, i) => (p.protocolNumber = `PROTO/SAI/${year}/${String(saiStart + i + 1).padStart(6, "0")}`));
+    sequences[`PROTO/ENT/${year}`] = 243;
+    sequences[`PROTO/SAI/${year}`] = 124;
+  };
+  numberRegistries();
 
   /* ======================================================================
      CONTRATOS
@@ -974,7 +978,7 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
       entityLabel: label,
       result: action === "acesso_negado" ? "negado" : rng.chance(0.03) ? "falha" : "sucesso",
       ip: `10.20.${rng.int(1, 40)}.${rng.int(2, 250)}`,
-      details: action === "acesso_negado" ? "Tentativa de consulta sem autorização (simulação)." : "Operação registada (simulação).",
+      details: action === "acesso_negado" ? "Tentativa de consulta sem autorização." : "Operação registada.",
     });
   }
   auditLogs.sort((a, b) => b.at.localeCompare(a.at));
@@ -1007,6 +1011,9 @@ export function createSeed(nowInput: Date = new Date()): SeedData {
   const conversations: Conversation[] = [];
   const messages: ChatMessage[] = [];
   const calls: CallRecord[] = [];
+  seedFlows({ now, year, employees, units, documents, approvals, inbox, registries, dispatches, clarifications, conversations, messages, calls, profileSignatures: userSignatures, nextRef });
+  numberRegistries();
+  inbox.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
 
   return {
     userSignatures,

@@ -74,7 +74,7 @@ function Detail({ c }: { c: Contract }) {
             {c.status === "rascunho" && <Button onClick={() => setDlg("rever")}><Search /> Enviar para revisão</Button>}
             {c.status === "em_revisao" && <Button onClick={() => setDlg("aprovacao")}><Send /> Submeter a aprovação</Button>}
             {c.status === "pendente_aprovacao" && can(ctx, "aprovacoes.decidir") && <Button onClick={() => act(() => services.contracts.approve(c.id), "Contrato aprovado")}><CheckCircle2 /> Aprovar</Button>}
-            {c.status === "aguardar_assinatura" && can(ctx, "aprovacoes.decidir") && <Button onClick={() => act(() => services.contracts.sign(c.id), "Contrato assinado (simulação — sem validade jurídica)")}><PenLine /> Assinar (simulação)</Button>}
+            {c.status === "aguardar_assinatura" && can(ctx, "aprovacoes.decidir") && <Button onClick={() => act(() => services.contracts.sign(c.id), "Contrato assinado (sem validade jurídica)")}><PenLine /> Assinar</Button>}
             {["activo", "expirado"].includes(c.status) && <Button variant="outline" onClick={() => setDlg("renovar")}><CalendarPlus /> Renovar</Button>}
             {["activo", "expirado"].includes(c.status) && <Button variant="destructive-outline" onClick={() => setDlg("encerrar")}><Lock /> Encerrar</Button>}
           </div>

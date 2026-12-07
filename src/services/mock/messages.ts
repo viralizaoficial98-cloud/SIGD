@@ -150,6 +150,8 @@ export class MockClarificationService implements ClarificationService {
       doc.status = "aguarda_esclarecimento";
       doc.updatedAt = now;
       doc.history.push(historyEntry(employee.id, "esclarecimento", "Pedido de esclarecimento", `A ${employeeName(d, input.responsibleId)}: ${req.question}`));
+      // O item do requerente fica «a aguardar resposta» até ao esclarecimento.
+      d.inbox.forEach((i) => { if (i.entityId === documentId && i.recipientId === employee.id && i.state === "a_tratar") i.state = "aguardar_resposta"; });
       pushInbox(d, { recipientId: input.responsibleId, senderId: employee.id, entityType: "documento", entityId: documentId, kind: "esclarecimento", deadline: input.deadline, note: req.question });
       pushNotification(d, input.responsibleId, "esclarecimento", "Pedido de esclarecimento", `${doc.reference} — ${req.question.slice(0, 100)}`, `/documentos/${documentId}`);
       pushAudit(d, "alteracao", "esclarecimento", req.id, `${doc.reference}: pedido a ${employeeName(d, input.responsibleId)}`);

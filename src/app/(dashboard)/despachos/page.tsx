@@ -1,13 +1,15 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
-import { Gavel, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { BadgeCheck, Gavel, Plus, Stamp } from "lucide-react";
 import { EmployeeAvatar } from "@/components/common/avatar";
 import { EmptyState } from "@/components/common/empty-state";
 import { FilterSelect } from "@/components/common/filters";
 import { PageHeader } from "@/components/common/page-header";
 import { SearchInput } from "@/components/common/search-input";
-import { DISPATCH_DECISIONS, DispatchDialog } from "@/components/documents/workflow-dialogs";
+import { DISPATCH_DECISIONS, DispatchDialog, TextPromptDialog } from "@/components/documents/workflow-dialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,6 +19,7 @@ import { useLookups, useVisibleDocuments } from "@/hooks/use-visible";
 import { can } from "@/lib/permissions";
 import { formatDateTime } from "@/lib/utils/dates";
 import { normalize } from "@/lib/utils/format";
+import { services } from "@/services";
 import { useData } from "@/stores/data-store";
 import type { Document } from "@/types";
 
@@ -32,11 +35,14 @@ export default function DespachosPage() {
   const [pick, setPick] = React.useState(false);
   const [pq, setPq] = React.useState("");
   const [target, setTarget] = React.useState<Document | null>(null);
+  const [formalize, setFormalize] = React.useState<string | null>(null);
+  const highlight = useSearchParams().get("id");
   const me = ctx.employee.id;
+  const formalizer = can(ctx, "despachos.formalizar");
   const wide = ["pca", "admin_af", "admin_op", "auditor"].includes(ctx.role.id);
   const visibleDocIds = new Set(docs.map((d) => d.id));
   const list = dispatches
-    .filter((d) => wide ? visibleDocIds.has(d.documentId) || d.authorId === me : d.authorId === me || d.recipientId === me)
+    .filter((d) => wide ? visibleDocIds.has(d.documentId) || d.authorId === me : d.authorId === me || d.recipientId === me || (formalizer && d.formalizedAt !== undefined))
     .filter((d) => !dec || d.decision === dec)
     .filter((d) => !q || normalize(`${d.reference} ${d.text} ${document.get(d.documentId)?.title}`).includes(normalize(q)))
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -54,7 +60,7 @@ export default function DespachosPage() {
         {list.map((d) => {
           const doc = document.get(d.documentId);
           return (
-            <Card key={d.id} className="p-4">
+            <Card key={d.id} className={`p-4 ${highlight === d.id ? "ring-2 ring-primary" : ""}`} data-testid="despacho" data-dispatch={d.id}>
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0"><p className="font-mono text-xs text-muted-foreground">{d.reference}</p>{doc && <Link href={`/documentos/${doc.id}`} className="line-clamp-1 text-[14px] font-medium hover:text-primary">{doc.title}</Link>}</div>
                 <Badge tone={TONE[d.decision]} dot>{DISPATCH_DECISIONS.find((x) => x.v === d.decision)?.l}</Badge>
@@ -65,6 +71,14 @@ export default function DespachosPage() {
                 <span>{formatDateTime(d.date)}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">Destinatário: {employee.get(d.recipientId)?.name}</p>
+              {d.formalizedAt !== undefined && (
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                  {d.formalizedAt
+                    ? <span className="flex items-center gap-1.5 text-success"><BadgeCheck className="size-3.5" /> Formalizado por {employee.get(d.formalizedById ?? "")?.name} · {formatDateTime(d.formalizedAt)}</span>
+                    : <span className="flex items-center gap-1.5 text-warning"><Stamp className="size-3.5" /> Aguarda formalização pelo Secretariado</span>}
+                  {!d.formalizedAt && formalizer && <Button size="sm" onClick={() => setFormalize(d.id)} data-testid="formalizar-despacho"><Stamp /> Formalizar</Button>}
+                </div>
+              )}
             </Card>
           );
         })}
@@ -82,6 +96,8 @@ export default function DespachosPage() {
           </DialogBody>
         </DialogContent>
       </Dialog>
+      <TextPromptDialog open={!!formalize} onOpenChange={(v) => !v && setFormalize(null)} title="Formalizar despacho" description="O despacho é comunicado ao destinatário e registado no histórico do documento." label="Nota de formalização (opcional)" placeholder="Ex.: Comunicado por ofício interno." confirm="Formalizar" icon={<Stamp />}
+        onConfirm={(note) => { try { services.approvals.formalizeDispatch(formalize!, note); toast.success("Despacho formalizado"); } catch (e) { toast.error("Operação não permitida", { description: e instanceof Error ? e.message : String(e) }); } }} />
       {target && <DispatchDialog open onOpenChange={(v) => !v && setTarget(null)} doc={target} />}
     </div>
   );

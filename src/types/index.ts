@@ -596,6 +596,9 @@ export interface Dispatch {
   position: string;
   recipientId: ID;
   date: ISODate;
+  /** Formalização administrativa pelo Secretário autorizado (despachos da Presidência). */
+  formalizedAt?: ISODate | null;
+  formalizedById?: ID | null;
 }
 
 /* ---------- Contratos ---------- */

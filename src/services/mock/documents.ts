@@ -379,7 +379,7 @@ export class MockDocumentService implements DocumentService {
     mutate((d) => {
       const doc = d.documents.find((x) => x.id === id);
       const label = doc ? `${doc.reference} — ${doc.title}` : `Documento ${id}`;
-      pushAudit(d, kind, "documento", id, label, kind === "acesso_negado" ? "negado" : "sucesso", kind === "acesso_negado" ? "Tentativa de acesso a documento sem autorização (simulação)." : undefined);
+      pushAudit(d, kind, "documento", id, label, kind === "acesso_negado" ? "negado" : "sucesso", kind === "acesso_negado" ? "Tentativa de acesso a documento sem autorização." : undefined);
     });
   }
 }
@@ -421,7 +421,7 @@ export class MockApprovalService implements ApprovalService {
         pushNotification(d, ap.requestedById, "documento_aprovado", "Documento aprovado", label, `/documentos/${doc.id}`);
         if (doc.authorId !== ap.requestedById) pushNotification(d, doc.authorId, "documento_aprovado", "Documento aprovado", label, `/documentos/${doc.id}`);
         pushInbox(d, { recipientId: ap.requestedById, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "conhecimento", deadline: null, note: "Aprovado. Prosseguir com a execução / conclusão." });
-        pushAudit(d, "aprovacao", "documento", doc.id, label, "sucesso", comment || "Aprovação registada (simulação).");
+        pushAudit(d, "aprovacao", "documento", doc.id, label, "sucesso", comment || "Aprovação registada.");
       } else if (decision === "rejeitado") {
         doc.status = "rejeitado";
         doc.responsibleId = doc.authorId;
@@ -464,21 +464,53 @@ export class MockApprovalService implements ApprovalService {
     });
   }
 
-  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position">): Dispatch {
+  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position" | "formalizedAt" | "formalizedById">): Dispatch {
     assertCan("despachos.emitir", "O seu perfil não permite emitir despachos.");
-    const { employee } = currentActor();
+    const { employee, user } = currentActor();
     let created!: Dispatch;
     mutate((d) => {
       const dep = d.units.find((u) => u.id === employee.unitId);
-      created = { ...input, id: uid("desp"), reference: nextReference(d, `${dep?.code ?? "PCA"}/DESP`), date: nowIso(), authorId: employee.id, position: employee.position };
+      const presidential = user.roleId === "pca";
+      created = { ...input, id: uid("desp"), reference: nextReference(d, `${dep?.code ?? "PCA"}/DESP`), date: nowIso(), authorId: employee.id, position: employee.position, formalizedAt: presidential ? null : undefined, formalizedById: null };
       d.dispatches.unshift(created);
       const doc = d.documents.find((x) => x.id === input.documentId);
       if (doc) {
         doc.history.push(historyEntry(employee.id, "despacho", `Despacho ${created.reference}`, input.text));
-        pushNotification(d, input.recipientId, "documento_encaminhado", "Novo despacho", `${created.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+        closeInbox(d, doc.id, employee.id);
+        if (presidential) {
+          // Despacho da Presidência: segue para formalização pelo Secretário autorizado.
+          const secretaries = d.users.filter((u) => u.active && (u.delegations ?? []).includes("secretario_autorizado")).map((u) => u.employeeId);
+          secretaries.forEach((sid) => {
+            pushInbox(d, { recipientId: sid, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: `Formalizar o despacho ${created.reference}.` });
+            pushNotification(d, sid, "documento_encaminhado", "Despacho para formalizar", `${created.reference} sobre ${doc.reference}`, `/despachos?id=${created.id}`);
+          });
+        } else {
+          pushInbox(d, { recipientId: input.recipientId, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: input.text });
+          pushNotification(d, input.recipientId, "documento_encaminhado", "Novo despacho", `${created.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+        }
       }
       pushAudit(d, "criacao", "documento", input.documentId, `Despacho ${created.reference}`);
     });
     return created;
+  }
+
+  formalizeDispatch(id: string, note: string): void {
+    assertCan("despachos.formalizar", "Apenas o Secretário autorizado pode formalizar despachos.");
+    const { employee } = currentActor();
+    mutate((d) => {
+      const disp = d.dispatches.find((x) => x.id === id);
+      if (!disp) throw new Error("Despacho inexistente.");
+      if (disp.formalizedAt) throw new Error("O despacho já foi formalizado.");
+      disp.formalizedAt = nowIso();
+      disp.formalizedById = employee.id;
+      const doc = d.documents.find((x) => x.id === disp.documentId);
+      if (doc) {
+        doc.history.push(historyEntry(employee.id, "despacho", `Despacho ${disp.reference} formalizado`, note || "Formalizado e comunicado ao destinatário."));
+        d.inbox.forEach((i) => { if (i.entityId === doc.id && i.kind === "despacho" && i.recipientId !== disp.recipientId && i.state !== "concluido") i.state = "concluido"; });
+        pushInbox(d, { recipientId: disp.recipientId, senderId: employee.id, entityType: "documento", entityId: doc.id, kind: "despacho", deadline: null, note: `Despacho ${disp.reference}: ${disp.text}` });
+        pushNotification(d, disp.recipientId, "documento_encaminhado", "Despacho da Presidência", `${disp.reference} sobre ${doc.reference}`, `/documentos/${doc.id}`);
+      }
+      pushAudit(d, "alteracao", "documento", disp.documentId, `Despacho ${disp.reference} formalizado`);
+    });
   }
 }

@@ -38,7 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     if (hydrated && !userId) router.replace("/login");
   }, [hydrated, userId, router]);
   React.useEffect(() => {
-    if (ctx && !allowed) mutate((d) => pushAudit(d, "acesso_negado", "sessao", null, `Rota ${pathname}`, "negado", "Tentativa de acesso a rota não autorizada (simulação)."));
+    if (ctx && !allowed) mutate((d) => pushAudit(d, "acesso_negado", "sessao", null, `Rota ${pathname}`, "negado", "Tentativa de acesso a rota não autorizada."));
   }, [ctx, allowed, pathname]);
 
   if (!mounted || !hydrated || !userId || !ctx) return <LoadingScreen />;

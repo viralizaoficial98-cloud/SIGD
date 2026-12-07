@@ -54,7 +54,9 @@ export interface DocumentService {
 export interface ApprovalService {
   decide(approvalId: string, decision: Exclude<ApprovalStatus, "pendente" | "encaminhado">, comment: string): void;
   forward(approvalId: string, toEmployeeId: string, comment: string): void;
-  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position">): Dispatch;
+  issueDispatch(input: Omit<Dispatch, "id" | "reference" | "date" | "authorId" | "position" | "formalizedAt" | "formalizedById">): Dispatch;
+  /** Formalização administrativa de um despacho da Presidência (Secretário autorizado). */
+  formalizeDispatch(id: string, note: string): void;
 }
 
 export interface NewProcessInput {

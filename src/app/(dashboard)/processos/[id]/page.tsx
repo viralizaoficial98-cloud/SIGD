@@ -1,6 +1,7 @@
 "use client";
 import * as React from "react";
 import Link from "next/link";
+import { StartChatButton } from "@/components/messages/start-chat-button";
 import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -20,7 +21,7 @@ import { Tabs, TabsContent, UnderlineTabsList, UnderlineTabsTrigger } from "@/co
 import { Progress } from "@/components/ui/misc";
 import { useAccess } from "@/hooks/use-access";
 import { useLookups } from "@/hooks/use-visible";
-import { canActOnProcessStep, canViewProcess, canViewDocument, can } from "@/lib/permissions";
+import { canActOnProcessStep, canViewProcess, canViewDocument, can, canAccessRoute } from "@/lib/permissions";
 import { isProcActive, isProcOverdue, processStepDurationDays } from "@/lib/metrics";
 import { formatDate, formatDateTime } from "@/lib/utils/dates";
 import { formatKz } from "@/lib/utils/format";
@@ -67,7 +68,7 @@ function ProcessDetail({ p }: { p: Process }) {
     aprovacao: { label: "Aprovar", icon: <ThumbsUp /> },
     parecer: { label: "Emitir parecer", icon: <MessageSquare /> },
     execucao: { label: "Registar execução", icon: <Play /> },
-    assinatura: { label: "Assinar (simulação)", icon: <PenLine /> },
+    assinatura: { label: "Assinar", icon: <PenLine /> },
     fim: { label: "Arquivar processo", icon: <Archive /> },
   } as Record<string, { label: string; icon: React.ReactNode }>)[step.kind] ?? { label: "Concluir etapa e avançar", icon: <Send /> } : null;
 
@@ -88,7 +89,8 @@ function ProcessDetail({ p }: { p: Process }) {
           {canAct && p.status !== "devolvido" && p.currentStepIndex > 0 && <Button variant="outline" onClick={() => setDlg("devolver")}><CornerUpLeft /> Devolver</Button>}
           {canAct && p.status !== "devolvido" && step?.kind === "aprovacao" && can(ctx, "aprovacoes.decidir") && <Button variant="destructive-outline" onClick={() => setDlg("rejeitar")}><XCircle /> Rejeitar</Button>}
           {p.status === "devolvido" && (isCreator || canAct) && <Button onClick={() => setDlg("reenviar")}><RotateCcw /> Corrigir e reenviar</Button>}
-          {wf && <Button variant="outline" asChild><Link href={`/processos/workflows?id=${wf.id}`}><Workflow /> Ver fluxo</Link></Button>}
+          {(() => { const other = [p.currentResponsibleId, p.createdById].find((id) => id !== ctx.employee.id); return other ? <StartChatButton employeeId={other} processId={p.id} label="Conversar com o Responsável" /> : null; })()}
+          {wf && canAccessRoute(ctx, "/processos/workflows") && <Button variant="outline" asChild><Link href={`/processos/workflows?id=${wf.id}`}><Workflow /> Ver fluxo</Link></Button>}
         </div>
       </div>
 

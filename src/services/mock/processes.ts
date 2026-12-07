@@ -141,7 +141,7 @@ export class MockProcessService implements ProcessService {
       step.completedAt = nowIso();
       step.notes = text;
       const kind = step.kind === "aprovacao" ? "aprovacao" : step.kind === "parecer" ? "parecer" : step.kind === "assinatura" ? "assinatura" : step.kind === "fim" ? "arquivo" : "encaminhamento";
-      const action = step.kind === "aprovacao" ? (opts?.withObservations ? "Aprovado com observações" : "Aprovado") : step.kind === "parecer" ? "Parecer emitido" : step.kind === "assinatura" ? "Assinado (simulação)" : step.kind === "execucao" ? "Execução registada" : step.kind === "fim" ? "Arquivado" : "Etapa concluída";
+      const action = step.kind === "aprovacao" ? (opts?.withObservations ? "Aprovado com observações" : "Aprovado") : step.kind === "parecer" ? "Parecer emitido" : step.kind === "assinatura" ? "Assinado" : step.kind === "execucao" ? "Execução registada" : step.kind === "fim" ? "Arquivado" : "Etapa concluída";
       p.history.push(historyEntry(employee.id, kind, `${step.name}: ${action}`, text || action));
       p.decisions.push({ id: uid("dec"), at: nowIso(), actorId: employee.id, decision: step.kind === "aprovacao" ? (opts?.withObservations ? "aprovado_obs" : "aprovado") : step.kind === "parecer" ? "parecer" : step.kind === "execucao" ? "execucao" : step.kind === "fim" ? "conclusao" : "encaminhado", text: text || action });
       closeInbox(d, p.id, step.assigneeId ?? undefined);
@@ -282,7 +282,7 @@ export class MockWorkflowService implements WorkflowService {
     assertCan("fluxos.configurar", "Apenas a administração da plataforma configura fluxos.");
     const id = uid("wf");
     const wf: Workflow = {
-      id, name, processType, description: "Novo circuito de demonstração.", unitIds: [], active: true, version: "0.1", updatedAt: nowIso(), provisional: true,
+      id, name, processType, description: "Novo circuito de aprovação.", unitIds: [], active: true, version: "0.1", updatedAt: nowIso(), provisional: true,
       steps: [
         { id: `${id}-s0`, kind: "inicio", label: "Início", unitId: null, role: "Requerente", slaDays: 0, position: { x: 0, y: 0 } },
         { id: `${id}-s1`, kind: "aprovacao", label: "Aprovação", unitId: null, role: "Chefe de Departamento", slaDays: 2, position: { x: 260, y: 0 } },

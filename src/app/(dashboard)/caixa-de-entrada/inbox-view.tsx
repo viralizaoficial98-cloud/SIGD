@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertTriangle, ArrowLeft, CheckCircle2, Clock, CornerUpLeft, Eye, FileSignature, FileText, FolderKanban, History, Inbox, Mail, MailOpen,
-  MessageCircleQuestion, MessageSquareText, Paperclip, Reply, Send, ShieldCheck, ThumbsDown,
+  MessageCircleQuestion, MessageSquareText, Paperclip, Reply, Send, ShieldCheck, Stamp, ThumbsDown,
 } from "lucide-react";
 import { DOCUMENT_TYPES } from "@/config/document-types";
 import { INBOX_KIND, INBOX_STATE } from "@/config/labels";
@@ -151,6 +151,7 @@ function InboxDetail({ item, onBack }: { item: InboxItem; onBack: () => void }) 
   const { doc, proc, sender, origin, title, reference, priority, deadline } = resolve(item);
   const { document } = useLookups();
   const approvals = useData((s) => s.approvals);
+  const toFormalize = useData((s) => (doc && can(ctx, "despachos.formalizar") ? s.dispatches.find((x) => x.documentId === doc.id && x.formalizedAt === null) : undefined));
   const [dlg, setDlg] = React.useState<Dlg>(null);
   const [preview, setPreview] = React.useState<{ id: string; tab: PreviewTab } | null>(null);
   const me = ctx.employee.id;
@@ -229,6 +230,7 @@ function InboxDetail({ item, onBack }: { item: InboxItem; onBack: () => void }) 
           {doc && item.kind === "parecer" && open && <Button variant="outline" onClick={() => setDlg("parecer")} data-testid="emitir-parecer"><MessageSquareText /> Emitir Parecer</Button>}
           {doc && canRequestClarification(ctx, doc, pending) && <Button variant="outline" onClick={() => setDlg("esclarecer")} data-testid="solicitar-esclarecimento"><MessageCircleQuestion /> Solicitar Esclarecimento</Button>}
           {pending && pending.responsibleId === me && <Button onClick={() => setDlg("responder")} data-testid="responder-esclarecimento-caixa"><Reply /> Responder Esclarecimento</Button>}
+          {toFormalize && <Button asChild data-testid="formalizar-despacho-caixa"><Link href={`/despachos?id=${toFormalize.id}`}><Stamp /> Formalizar Despacho</Link></Button>}
           {responsible && <StartChatButton employeeId={responsible} documentId={doc?.id ?? null} processId={proc?.id ?? null} label="Conversar com o Responsável" />}
           {doc && can(ctx, "documentos.encaminhar") && doc.status !== "rascunho" && !doc.locked && <Button variant="outline" onClick={() => setDlg("encaminhar")}><Send /> Encaminhar</Button>}
         </div>
